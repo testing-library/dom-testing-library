@@ -776,3 +776,34 @@ test('TextMatch serialization for description filter in error message', () => {
     </body>
   `)
 })
+
+test.each(['article', 'aside', 'main', 'nav', 'section'])(
+  'headers and footers inside %s are not page landmarks',
+  tag => {
+    const {getByTestId, queryAllByRole} = render(`
+      <div>
+        <header data-testid="page-header">Page header</header>
+        <footer data-testid="page-footer">Page footer</footer>
+      </div>
+      <${tag}>
+        <div>
+          <header data-testid="nested-header">Nested header</header>
+          <footer data-testid="nested-footer">Nested footer</footer>
+          <div role="banner" data-testid="explicit-banner">Banner</div>
+        </div>
+      </${tag}>
+    `)
+
+    expect(queryAllByRole('banner')).toEqual([
+      getByTestId('page-header'),
+      getByTestId('explicit-banner'),
+    ])
+    expect(queryAllByRole('contentinfo')).toEqual([getByTestId('page-footer')])
+    expect(queryAllByRole('generic')).toEqual(
+      expect.arrayContaining([
+        getByTestId('nested-header'),
+        getByTestId('nested-footer'),
+      ]),
+    )
+  },
+)

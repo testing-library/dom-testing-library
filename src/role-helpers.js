@@ -66,6 +66,15 @@ function isInaccessible(element, options = {}) {
 }
 
 function getImplicitAriaRoles(currentNode) {
+  // A section-scoped header or footer is not a page landmark.
+  if (
+    (currentNode.localName === 'header' ||
+      currentNode.localName === 'footer') &&
+    currentNode.parentElement?.closest('article, aside, main, nav, section')
+  ) {
+    return ['generic']
+  }
+
   // eslint bug here:
   // eslint-disable-next-line no-unused-vars
   for (const {match, roles} of elementRoleList) {
