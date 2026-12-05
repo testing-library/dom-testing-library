@@ -53,6 +53,35 @@ test('can timeout after the given timeout time', async () => {
   expect(result).toBe(error)
 })
 
+test('does not retry after timeout when a mutation blocks timer delivery', async () => {
+  const {container} = renderIntoDocument('<div />')
+  const target = container.firstChild
+  const error = new Error('still pending')
+  const mutateOnce = jest.fn().mockImplementationOnce(() => {
+    target.setAttribute('data-state', 'pending')
+    const finish = Date.now() + 25
+    while (Date.now() < finish) {
+      // Keep the timeout timer blocked until mutation delivery is overdue.
+    }
+  })
+  const callback = jest.fn(() => {
+    mutateOnce()
+    throw error
+  })
+  const onTimeout = jest.fn(cause => cause)
+
+  await expect(
+    waitFor(callback, {container, timeout: 10, interval: 1000, onTimeout}),
+  ).rejects.toBe(error)
+
+  expect(callback).toHaveBeenCalledTimes(1)
+  expect(onTimeout).toHaveBeenCalledTimes(1)
+
+  target.setAttribute('data-state', 'after-timeout')
+  await Promise.resolve()
+  expect(callback).toHaveBeenCalledTimes(1)
+})
+
 test('if no error is thrown then throws a timeout error', async () => {
   const result = await waitFor(
     () => {

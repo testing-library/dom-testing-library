@@ -42,7 +42,7 @@ function waitFor(
   }
 
   return new Promise(async (resolve, reject) => {
-    let lastError, intervalId, observer
+    let lastError, intervalId, observer, startTime
     let finished = false
     let promiseStatus = 'idle'
 
@@ -98,6 +98,7 @@ function waitFor(
         reject(e)
         return
       }
+      startTime = Date.now()
       intervalId = setInterval(checkRealTimersCallback, interval)
       const {MutationObserver} = getWindowFromNode(container)
       observer = new MutationObserver(checkRealTimersCallback)
@@ -128,6 +129,9 @@ function waitFor(
         )
         if (!showOriginalStackTrace) copyStackTrace(error, stackTraceError)
         return reject(error)
+      } else if (Date.now() - startTime >= timeout) {
+        // Repeated mutations can prevent the timeout timer from running.
+        return handleTimeout()
       } else {
         return checkCallback()
       }
