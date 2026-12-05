@@ -318,6 +318,26 @@ test('assigns dataTransfer properties', () => {
   expect(spy.mock.calls[0][0]).toHaveProperty('dataTransfer.dropEffect', 'move')
 })
 
+test.each([
+  ['paste', 'clipboardData'],
+  ['drop', 'dataTransfer'],
+])('preserves null transfer data for %s events', (eventName, property) => {
+  window.DataTransfer = function DataTransfer() {}
+
+  try {
+    const node = document.createElement('div')
+    const listener = jest.fn()
+    node.addEventListener(eventName, listener)
+
+    fireEvent[eventName](node, {[property]: null})
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(listener.mock.calls[0][0][property]).toBeNull()
+  } finally {
+    delete window.DataTransfer
+  }
+})
+
 test('assigns dataTransfer non-enumerable properties', () => {
   window.DataTransfer = function DataTransfer() {}
   const node = document.createElement('div')
