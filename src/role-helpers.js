@@ -176,7 +176,11 @@ function getRoles(container, {hidden = false} = {}) {
       let roles = []
       // TODO: This violates html-aria which does not allow any role on every element
       if (node.hasAttribute('role')) {
-        roles = node.getAttribute('role').split(' ').slice(0, 1)
+        roles = node
+          .getAttribute('role')
+          .split(/[\t\n\f\r ]+/)
+          .filter(Boolean)
+          .slice(0, 1)
       } else {
         roles = getImplicitAriaRoles(node)
       }

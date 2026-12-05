@@ -194,14 +194,14 @@ const queryAllByRole: AllByRole = (
 
       if (isRoleSpecifiedExplicitly) {
         const roleValue = node.getAttribute('role') as string
+        const roleTokens = roleValue.split(/[\t\n\f\r ]+/).filter(Boolean)
         if (queryFallbacks) {
-          return roleValue
-            .split(' ')
-            .filter(Boolean)
-            .some(roleAttributeToken => roleAttributeToken === role)
+          return roleTokens.some(
+            roleAttributeToken => roleAttributeToken === role,
+          )
         }
         // other wise only send the first token to match
-        const [firstRoleAttributeToken] = roleValue.split(' ')
+        const [firstRoleAttributeToken] = roleTokens
         return firstRoleAttributeToken === role
       }
 
