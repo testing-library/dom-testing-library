@@ -113,6 +113,22 @@ function setup() {
   }
 }
 
+test.each([' ', '\t', '\n', '\f', '\r', ' \t\n '])(
+  'getRoles uses the first token with ASCII whitespace %j',
+  separator => {
+    const {container} = render(`<div role="button${separator}menuitem"></div>`)
+
+    expect(getRoles(container).button).toEqual([container.firstChild])
+    expect(getRoles(container).menuitem).toBeUndefined()
+  },
+)
+
+test('getRoles ignores surrounding ASCII whitespace', () => {
+  const {container} = render('<div role=" \tbutton\n "></div>')
+
+  expect(getRoles(container).button).toEqual([container.firstChild])
+})
+
 test('getRoles returns expected roles for various dom nodes', () => {
   const {
     anchor,

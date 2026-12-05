@@ -393,6 +393,33 @@ test('findBy error message for missing elements contains a name hint', async () 
   )
 })
 
+test.each([' ', '\t', '\n', '\f', '\r', ' \t\n '])(
+  'role queries split tokens on ASCII whitespace %j',
+  separator => {
+    const {container, getByRole, queryByRole} = render(
+      `<div role="switch${separator}checkbox"></div>`,
+    )
+    const element = container.firstChild
+
+    expect(getByRole('switch')).toBe(element)
+    expect(queryByRole('checkbox')).toBeNull()
+    expect(getByRole('checkbox', {queryFallbacks: true})).toBe(element)
+  },
+)
+
+test('role queries do not split on non-ASCII whitespace', () => {
+  const {queryByRole} = render('<div role="button\u00a0menuitem"></div>')
+
+  expect(queryByRole('button')).toBeNull()
+  expect(queryByRole('menuitem', {queryFallbacks: true})).toBeNull()
+})
+
+test('role queries ignore surrounding ASCII whitespace', () => {
+  const {container, getByRole} = render('<div role=" \tbutton\n "></div>')
+
+  expect(getByRole('button')).toBe(container.firstChild)
+})
+
 test('explicit role is most specific', () => {
   const {getByRole} = renderIntoDocument(
     `<button role="tab" aria-label="my-tab" />`,
