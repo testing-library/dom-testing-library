@@ -1,6 +1,11 @@
 import {getConfig} from '../config'
 import {checkContainerType} from '../helpers'
-import {getLabels, getRealLabels, getLabelContent} from '../label-helpers'
+import {
+  getLabels,
+  getRealLabels,
+  getLabelContent,
+  queryById,
+} from '../label-helpers'
 import {
   AllByText,
   GetErrorFunction,
@@ -173,7 +178,7 @@ function getTagNameOfElementAssociatedWithLabelViaFor(
     return null
   }
 
-  const element = container.querySelector(`[id="${htmlFor}"]`)
+  const element = queryById(container, htmlFor)
   return element ? element.tagName.toLowerCase() : null
 }
 

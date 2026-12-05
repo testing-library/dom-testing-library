@@ -242,6 +242,53 @@ test('can get form controls by label text', () => {
   expect(getByLabelText('8th one').id).toBe('eighth.id')
 })
 
+test.each([' ', '\t', '\n', '\f', '\r', ' \t\n '])(
+  'aria-labelledby accepts ASCII whitespace %j between references',
+  separator => {
+    const {container, getByLabelText} = render(`
+      <span id="first">First</span>
+      <span id="last">Last</span>
+      <input aria-labelledby="first${separator}last" />
+    `)
+
+    expect(getByLabelText('First Last')).toBe(container.querySelector('input'))
+  },
+)
+
+test('aria-labelledby preserves non-ASCII whitespace within an ID', () => {
+  const {container, getByLabelText} = render(`
+    <span id="first\u00a0last">First Last</span>
+    <input aria-labelledby="first\u00a0last" />
+  `)
+
+  expect(getByLabelText('First Last')).toBe(container.querySelector('input'))
+})
+
+test.each(['first"label', String.raw`first\label`])(
+  'aria-labelledby resolves the literal ID %s',
+  id => {
+    const {container, getByLabelText} = render(`
+      <span>First</span>
+      <input />
+    `)
+    container.querySelector('span').id = id
+    container.querySelector('input').setAttribute('aria-labelledby', id)
+
+    expect(getByLabelText('First')).toBe(container.querySelector('input'))
+  },
+)
+
+test.each(['first"label', String.raw`first\label`])(
+  'the non-labellable control error handles the literal ID %s',
+  id => {
+    const {container, getByLabelText} = render('<label>First</label><div />')
+    container.querySelector('label').htmlFor = id
+    container.querySelector('div').id = id
+
+    expect(() => getByLabelText('First')).toThrow(/non-labellable/)
+  },
+)
+
 test('can get elements labelled with aria-labelledby attribute', () => {
   const {getByLabelText, getAllByLabelText} = render(`
     <div>
