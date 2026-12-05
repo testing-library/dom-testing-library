@@ -54,18 +54,23 @@ function isLabelable(element: Element) {
   )
 }
 
+function queryById(container: Element, id: string): HTMLElement | null {
+  const escapedId = id.replace(/["\\]/g, '\\$&')
+  return container.querySelector<HTMLElement>(`[id="${escapedId}"]`)
+}
+
 function getLabels(
   container: Element,
   element: Element,
   {selector = '*'} = {},
 ): {content: string | null; formControl: HTMLElement | null}[] {
   const ariaLabelledBy = element.getAttribute('aria-labelledby')
-  const labelsId = ariaLabelledBy ? ariaLabelledBy.split(' ') : []
+  const labelsId = ariaLabelledBy
+    ? ariaLabelledBy.split(/[\t\n\f\r ]+/).filter(Boolean)
+    : []
   return labelsId.length
     ? labelsId.map(labelId => {
-        const labellingElement = container.querySelector<HTMLElement>(
-          `[id="${labelId}"]`,
-        )
+        const labellingElement = queryById(container, labelId)
         return labellingElement
           ? {content: getLabelContent(labellingElement), formControl: null}
           : {content: '', formControl: null}
@@ -81,4 +86,4 @@ function getLabels(
       })
 }
 
-export {getLabels, getRealLabels, getLabelContent}
+export {getLabels, getRealLabels, getLabelContent, queryById}
