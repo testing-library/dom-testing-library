@@ -43,6 +43,34 @@ test('prettyDOM supports truncating the output length', () => {
   `)
 })
 
+test('prettyDOM skips formatting when DEBUG_PRINT_LIMIT is zero', () => {
+  const {container} = render('<div>Hello World!</div>')
+  const originalLimit = process.env.DEBUG_PRINT_LIMIT
+  const filterNode = jest.fn(() => true)
+
+  try {
+    process.env.DEBUG_PRINT_LIMIT = '0'
+    expect(prettyDOMImpl(container, undefined, {filterNode})).toBe('')
+    expect(filterNode).not.toHaveBeenCalled()
+
+    expect(prettyDOMImpl(container, 5, {filterNode, highlight: false})).toBe(
+      '<div>...',
+    )
+    expect(filterNode).toHaveBeenCalled()
+
+    process.env.DEBUG_PRINT_LIMIT = '5'
+    expect(prettyDOMImpl(container, undefined, {highlight: false})).toBe(
+      '<div>...',
+    )
+  } finally {
+    if (originalLimit === undefined) {
+      delete process.env.DEBUG_PRINT_LIMIT
+    } else {
+      process.env.DEBUG_PRINT_LIMIT = originalLimit
+    }
+  }
+})
+
 test('prettyDOM defaults to document.body', () => {
   const defaultInlineSnapshot = `
   <body>
