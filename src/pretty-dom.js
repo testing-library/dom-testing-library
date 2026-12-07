@@ -57,7 +57,7 @@ function prettyDOM(dom, maxLength, options = {}) {
       7000
   }
 
-  if (maxLength === 0) {
+  if (maxLength === 0 || maxLength === '0') {
     return ''
   }
   if (dom.documentElement) {
