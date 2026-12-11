@@ -236,6 +236,58 @@ test('can be filtered by accessible name', () => {
   ).not.toBeNull()
 })
 
+test('finds elements named by a hidden element referenced by aria-labelledby', () => {
+  const {getByRole} = renderIntoDocument(`
+    <div>
+      <button type="button" aria-labelledby="tooltip">
+        <i class="fa-solid fa-file"></i>
+      </button>
+      <span id="tooltip" role="tooltip" aria-hidden="true">
+        <span hidden>Hidden</span>
+      </span>
+    </div>
+  `)
+
+  expect(getByRole('button', {name: 'Hidden'})).not.toBeNull()
+})
+
+test('finds elements named by a hidden element with display none children', () => {
+  const {getByRole} = renderIntoDocument(`
+    <div>
+      <button type="button" aria-labelledby="tooltip">
+        <i class="fa-solid fa-file"></i>
+      </button>
+      <span id="tooltip" role="tooltip" aria-hidden="true">
+        <span style="display: none">Hidden</span>
+      </span>
+    </div>
+  `)
+
+  expect(getByRole('button', {name: 'Hidden'})).not.toBeNull()
+})
+
+test('does not include hidden text when the labelledby element is visible', () => {
+  const {getByRole, queryByRole} = renderIntoDocument(`
+    <div>
+      <button type="button" aria-labelledby="label">x</button>
+      <span id="label">Visible <span hidden>Hidden</span></span>
+    </div>
+  `)
+
+  expect(getByRole('button', {name: 'Visible'})).not.toBeNull()
+  expect(queryByRole('button', {name: 'Hidden'})).toBeNull()
+  expect(queryByRole('button', {name: 'Visible Hidden'})).toBeNull()
+})
+
+test('does not include hidden text in a name from content', () => {
+  const {getByRole, queryByRole} = renderIntoDocument(`
+    <button>Save <span hidden>draft</span></button>
+  `)
+
+  expect(getByRole('button', {name: 'Save'})).not.toBeNull()
+  expect(queryByRole('button', {name: 'Save draft'})).toBeNull()
+})
+
 test('accessible name comparison is case sensitive', () => {
   const {getByRole} = render(`<h1>Sign <em>up</em></h1>`)
 
@@ -629,6 +681,19 @@ test('can be filtered by accessible description', () => {
   expect(
     getQueriesForElement(notification).getByRole('button', {name: 'Close'}),
   ).not.toBeNull()
+})
+
+test('finds elements described by a hidden element referenced by aria-describedby', () => {
+  const {getByRole} = renderIntoDocument(`
+    <div>
+      <button type="button" aria-describedby="hint">Close</button>
+      <span id="hint" aria-hidden="true">
+        <span hidden>More info</span>
+      </span>
+    </div>
+  `)
+
+  expect(getByRole('button', {description: 'More info'})).not.toBeNull()
 })
 
 test('error should include description when filtering and no results are found', () => {

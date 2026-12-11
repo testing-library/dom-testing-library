@@ -65,6 +65,42 @@ function isInaccessible(element, options = {}) {
   return false
 }
 
+/**
+ * Whether `element` is named or described by an element that is hidden.
+ *
+ * Per the accessible name computation spec, text inside an element directly
+ * referenced by `aria-labelledby` or `aria-describedby` is part of the
+ * accessible name or description when that referenced element is itself
+ * hidden, even if the text itself is hidden too. dom-accessibility-api only
+ * exposes this as an all-or-nothing `hidden` option, so it is switched on
+ * here just for elements whose label or description actually comes from a
+ * hidden reference.
+ *
+ * @param {Element} element -
+ * @param {string} attribute - `aria-labelledby` or `aria-describedby`
+ * @returns {boolean} - `true` if a referenced element is hidden
+ */
+function hasHiddenReference(element, attribute) {
+  const ids = element.getAttribute(attribute)
+  if (!ids) {
+    return false
+  }
+  const root = element.getRootNode
+    ? element.getRootNode()
+    : element.ownerDocument
+  const getElementById =
+    typeof root.getElementById === 'function'
+      ? root.getElementById.bind(root)
+      : element.ownerDocument.getElementById.bind(element.ownerDocument)
+  return ids
+    .split(/\s+/)
+    .filter(Boolean)
+    .some(id => {
+      const referencedElement = getElementById(id)
+      return referencedElement != null && isInaccessible(referencedElement)
+    })
+}
+
 function getImplicitAriaRoles(currentNode) {
   // eslint bug here:
   // eslint-disable-next-line no-unused-vars
@@ -203,6 +239,7 @@ function prettyRoles(dom, {hidden, includeDescription}) {
           const nameString = `Name "${computeAccessibleName(el, {
             computedStyleSupportsPseudoElements:
               getConfig().computedStyleSupportsPseudoElements,
+            hidden: hasHiddenReference(el, 'aria-labelledby'),
           })}":\n`
 
           const domString = prettyDOM(el.cloneNode(false))
@@ -213,6 +250,7 @@ function prettyRoles(dom, {hidden, includeDescription}) {
               {
                 computedStyleSupportsPseudoElements:
                   getConfig().computedStyleSupportsPseudoElements,
+                hidden: hasHiddenReference(el, 'aria-describedby'),
               },
             )}":\n`
             return `${nameString}${descriptionString}${domString}`
@@ -382,6 +420,7 @@ export {
   isSubtreeInaccessible,
   prettyRoles,
   isInaccessible,
+  hasHiddenReference,
   computeAriaSelected,
   computeAriaBusy,
   computeAriaChecked,

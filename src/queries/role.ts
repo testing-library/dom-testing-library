@@ -24,6 +24,7 @@ import {
   prettyRoles,
   isInaccessible,
   isSubtreeInaccessible,
+  hasHiddenReference,
 } from '../role-helpers'
 import {wrapAllByQueryWithSuggestion} from '../query-helpers'
 import {checkContainerType} from '../helpers'
@@ -273,6 +274,7 @@ const queryAllByRole: AllByRole = (
         computeAccessibleName(element, {
           computedStyleSupportsPseudoElements:
             getConfig().computedStyleSupportsPseudoElements,
+          hidden: hasHiddenReference(element, 'aria-labelledby'),
         }),
         element,
         name as MatcherFunction,
@@ -289,6 +291,7 @@ const queryAllByRole: AllByRole = (
         computeAccessibleDescription(element, {
           computedStyleSupportsPseudoElements:
             getConfig().computedStyleSupportsPseudoElements,
+          hidden: hasHiddenReference(element, 'aria-describedby'),
         }),
         element,
         description as Matcher,
