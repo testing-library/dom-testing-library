@@ -2,7 +2,11 @@ import {computeAccessibleName} from 'dom-accessibility-api'
 import {getDefaultNormalizer} from './matches'
 import {getNodeText} from './get-node-text'
 import {getConfig} from './config'
-import {getImplicitAriaRoles, isInaccessible} from './role-helpers'
+import {
+  getImplicitAriaRoles,
+  hasHiddenReference,
+  isInaccessible,
+} from './role-helpers'
 import {getLabels} from './label-helpers'
 
 const normalize = getDefaultNormalizer()
@@ -88,6 +92,7 @@ export function getSuggestedQuery(element, variant = 'get', method) {
       name: computeAccessibleName(element, {
         computedStyleSupportsPseudoElements:
           getConfig().computedStyleSupportsPseudoElements,
+        hidden: hasHiddenReference(element, 'aria-labelledby'),
       }),
     })
   }
