@@ -1,6 +1,7 @@
 import jestSnapshotSerializerAnsi from 'jest-snapshot-serializer-ansi'
 import {configure, getConfig} from '../config'
 import {getQueriesForElement} from '../get-queries-for-element'
+import {hasHiddenReference} from '../role-helpers'
 import {render, renderIntoDocument} from './helpers/test-utils'
 
 expect.addSnapshotSerializer(jestSnapshotSerializerAnsi)
@@ -264,6 +265,45 @@ test('finds elements named by a hidden element with display none children', () =
   `)
 
   expect(getByRole('button', {name: 'Hidden'})).not.toBeNull()
+})
+
+test('finds elements named by a hidden reference without getRootNode', () => {
+  const {container, getByRole} = renderIntoDocument(`
+    <div>
+      <button type="button" aria-labelledby="tooltip">
+        <i class="fa-solid fa-file"></i>
+      </button>
+      <span id="tooltip" role="tooltip" aria-hidden="true">
+        <span hidden>Hidden</span>
+      </span>
+    </div>
+  `)
+
+  // Browsers without shadow DOM support have no getRootNode, so the
+  // reference lookup falls back to the owner document.
+  container.querySelector('button').getRootNode = undefined
+
+  expect(getByRole('button', {name: 'Hidden'})).not.toBeNull()
+})
+
+test('hasHiddenReference falls back to the owner document when the root has no getElementById', () => {
+  const {container} = renderIntoDocument(`
+    <div>
+      <button type="button" aria-labelledby="tooltip">
+        <i class="fa-solid fa-file"></i>
+      </button>
+      <span id="tooltip" role="tooltip" aria-hidden="true">
+        <span hidden>Hidden</span>
+      </span>
+    </div>
+  `)
+
+  const button = container.querySelector('button')
+  // A detached tree root has no getElementById, so the lookup falls back
+  // to the owner document.
+  button.getRootNode = () => document.createElement('div')
+
+  expect(hasHiddenReference(button, 'aria-labelledby')).toBe(true)
 })
 
 test('does not include hidden text when the labelledby element is visible', () => {
