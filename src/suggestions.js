@@ -2,7 +2,11 @@ import {computeAccessibleName} from 'dom-accessibility-api'
 import {getDefaultNormalizer} from './matches'
 import {getNodeText} from './get-node-text'
 import {getConfig} from './config'
-import {getImplicitAriaRoles, hasHiddenReference, isInaccessible} from './role-helpers'
+import {
+  getImplicitAriaRoles,
+  hasHiddenReference,
+  isInaccessible,
+} from './role-helpers'
 import {getLabels} from './label-helpers'
 
 const normalize = getDefaultNormalizer()
