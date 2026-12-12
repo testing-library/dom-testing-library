@@ -21,7 +21,11 @@ async function waitForElementToBeRemoved(callback, options) {
     const getRemainingElements = elements.map(element => {
       const root = element.getRootNode()
       if (root === element) return () => null
-      return () => (root.contains(element) ? element : null)
+      const wasConnected = element.isConnected
+      return () =>
+        root.contains(element) && (!wasConnected || element.isConnected)
+          ? element
+          : null
     })
     callback = () => getRemainingElements.map(c => c()).filter(Boolean)
   }

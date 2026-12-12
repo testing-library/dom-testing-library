@@ -186,3 +186,17 @@ test('still waits for removal from a detached element', async () => {
 
   await expect(removal).resolves.toBeUndefined()
 })
+
+test('resolves when a connected shadow host is removed', async () => {
+  const host = document.createElement('div')
+  const shadowRoot = host.attachShadow({mode: 'open'})
+  const child = document.createElement('span')
+  shadowRoot.appendChild(child)
+  document.body.appendChild(host)
+
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  host.remove()
+
+  expect(shadowRoot.contains(child)).toBe(true)
+  await expect(removal).resolves.toBeUndefined()
+})
