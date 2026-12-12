@@ -211,3 +211,20 @@ test.each([
 
   expect(isInaccessible(container.querySelector('button'))).toBe(expected)
 })
+
+test('lists the first explicit role even when it starts with whitespace', () => {
+  const {container, getByTestId} = render('<div data-testid="target"></div>')
+  const target = getByTestId('target')
+  target.setAttribute('role', ' \tswitch\ncheckbox ')
+
+  expect(getRoles(container).switch).toEqual([target])
+  expect(getRoles(container).checkbox).toBeUndefined()
+})
+
+test('does not list an empty role for a whitespace-only role attribute', () => {
+  const {getByTestId} = render('<div data-testid="target"></div>')
+  const target = getByTestId('target')
+  target.setAttribute('role', ' \t\n ')
+
+  expect(getRoles(target)).toEqual({})
+})

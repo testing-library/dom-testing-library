@@ -65,6 +65,12 @@ function isInaccessible(element, options = {}) {
   return false
 }
 
+/** @param {string} role */
+function getRoleTokens(role) {
+  // Use the same ASCII whitespace separators as the [role~=...] selector.
+  return role.match(/[^ \t\n\f\r]+/g) ?? []
+}
+
 function getImplicitAriaRoles(currentNode) {
   // eslint bug here:
   // eslint-disable-next-line no-unused-vars
@@ -176,7 +182,7 @@ function getRoles(container, {hidden = false} = {}) {
       let roles = []
       // TODO: This violates html-aria which does not allow any role on every element
       if (node.hasAttribute('role')) {
-        roles = node.getAttribute('role').split(' ').slice(0, 1)
+        roles = getRoleTokens(node.getAttribute('role')).slice(0, 1)
       } else {
         roles = getImplicitAriaRoles(node)
       }
@@ -379,6 +385,7 @@ export {
   getRoles,
   logRoles,
   getImplicitAriaRoles,
+  getRoleTokens,
   isSubtreeInaccessible,
   prettyRoles,
   isInaccessible,

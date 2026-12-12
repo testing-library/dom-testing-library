@@ -21,6 +21,7 @@ import {
   computeAriaValueText,
   computeHeadingLevel,
   getImplicitAriaRoles,
+  getRoleTokens,
   prettyRoles,
   isInaccessible,
   isSubtreeInaccessible,
@@ -193,16 +194,12 @@ const queryAllByRole: AllByRole = (
       const isRoleSpecifiedExplicitly = node.hasAttribute('role')
 
       if (isRoleSpecifiedExplicitly) {
-        const roleValue = node.getAttribute('role') as string
-        if (queryFallbacks) {
-          return roleValue
-            .split(' ')
-            .filter(Boolean)
-            .some(roleAttributeToken => roleAttributeToken === role)
-        }
-        // other wise only send the first token to match
-        const [firstRoleAttributeToken] = roleValue.split(' ')
-        return firstRoleAttributeToken === role
+        const roleTokens = getRoleTokens(
+          node.getAttribute('role') as string,
+        ) as string[]
+        return queryFallbacks
+          ? roleTokens.includes(role)
+          : roleTokens[0] === role
       }
 
       const implicitRoles = getImplicitAriaRoles(node) as string[]
