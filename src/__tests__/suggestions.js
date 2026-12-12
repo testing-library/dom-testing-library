@@ -683,3 +683,24 @@ test('should find label text using the aria-labelledby', () => {
   `,
   )
 })
+
+test('suggests a usable role query for an explicit list of roles', () => {
+  const {getByRole, getByTestId} = render(
+    '<div aria-label="Notifications" data-testid="toggle"></div>',
+  )
+  const target = getByTestId('toggle', {suggest: false})
+  target.setAttribute('role', ' \tswitch\ncheckbox ')
+
+  const suggestion = getSuggestedQuery(target)
+  expect(suggestion.queryMethod).toBe('getByRole')
+  expect(suggestion.queryArgs[0]).toBe('switch')
+  expect(getByRole(...suggestion.queryArgs)).toBe(target)
+})
+
+test('does not suggest a role query for a whitespace-only role', () => {
+  const {getByTestId} = render('<div data-testid="target">Notifications</div>')
+  const target = getByTestId('target', {suggest: false})
+  target.setAttribute('role', ' \t\n ')
+
+  expect(getSuggestedQuery(target).queryMethod).toBe('getByText')
+})

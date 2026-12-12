@@ -2,7 +2,11 @@ import {computeAccessibleName} from 'dom-accessibility-api'
 import {getDefaultNormalizer} from './matches'
 import {getNodeText} from './get-node-text'
 import {getConfig} from './config'
-import {getImplicitAriaRoles, isInaccessible} from './role-helpers'
+import {
+  getImplicitAriaRoles,
+  getRoleTokens,
+  isInaccessible,
+} from './role-helpers'
 import {getLabels} from './label-helpers'
 
 const normalize = getDefaultNormalizer()
@@ -80,8 +84,11 @@ export function getSuggestedQuery(element, variant = 'get', method) {
   }
 
   //We prefer to suggest something else if the role is generic
+  const explicitRole = element.getAttribute('role')
   const role =
-    element.getAttribute('role') ?? getImplicitAriaRoles(element)?.[0]
+    explicitRole === null
+      ? getImplicitAriaRoles(element)?.[0]
+      : getRoleTokens(explicitRole)[0]
   if (role !== 'generic' && canSuggest('Role', method, role)) {
     return makeSuggestion('Role', element, role, {
       variant,
