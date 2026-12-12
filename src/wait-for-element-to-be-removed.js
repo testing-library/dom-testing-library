@@ -19,10 +19,9 @@ async function waitForElementToBeRemoved(callback, options) {
     initialCheck(callback)
     const elements = Array.isArray(callback) ? callback : [callback]
     const getRemainingElements = elements.map(element => {
-      let parent = element.parentElement
-      if (parent === null) return () => null
-      while (parent.parentElement) parent = parent.parentElement
-      return () => (parent.contains(element) ? element : null)
+      const root = element.getRootNode()
+      if (root === element) return () => null
+      return () => (root.contains(element) ? element : null)
     })
     callback = () => getRemainingElements.map(c => c()).filter(Boolean)
   }

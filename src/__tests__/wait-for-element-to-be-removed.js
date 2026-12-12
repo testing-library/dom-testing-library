@@ -150,3 +150,39 @@ test('accepts an array of elements as an argument and waits for those elements t
   }, 50)
   await waitForElementToBeRemoved([div1, div2], {timeout: 200})
 })
+
+test('waits for an element to be removed with its parent from a fragment', async () => {
+  const fragment = document.createDocumentFragment()
+  const parent = document.createElement('div')
+  const child = document.createElement('span')
+  parent.appendChild(child)
+  fragment.appendChild(parent)
+
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  parent.remove()
+
+  await expect(removal).resolves.toBeUndefined()
+})
+
+test('accepts a direct child of a shadow root', async () => {
+  const host = document.createElement('div')
+  const shadowRoot = host.attachShadow({mode: 'open'})
+  const child = document.createElement('span')
+  shadowRoot.appendChild(child)
+
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  child.remove()
+
+  await expect(removal).resolves.toBeUndefined()
+})
+
+test('still waits for removal from a detached element', async () => {
+  const parent = document.createElement('div')
+  const child = document.createElement('span')
+  parent.appendChild(child)
+
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  child.remove()
+
+  await expect(removal).resolves.toBeUndefined()
+})
