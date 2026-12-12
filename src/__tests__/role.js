@@ -776,3 +776,24 @@ test('TextMatch serialization for description filter in error message', () => {
     </body>
   `)
 })
+
+test.each([' ', '\t', '\n', '\r', '\f'])(
+  'treats %j as whitespace between explicit roles',
+  whitespace => {
+    const {getByTestId, queryByRole} = render('<div data-testid="target"></div>')
+    const target = getByTestId('target')
+    target.setAttribute('role', ` ${whitespace}switch${whitespace}checkbox `)
+
+    expect(queryByRole('switch')).toBe(target)
+    expect(queryByRole('checkbox')).toBeNull()
+    expect(queryByRole('checkbox', {queryFallbacks: true})).toBe(target)
+  },
+)
+
+test('does not split explicit roles on non-breaking spaces', () => {
+  const {getByTestId, queryByRole} = render('<div data-testid="target"></div>')
+  getByTestId('target').setAttribute('role', 'switch\u00a0checkbox')
+
+  expect(queryByRole('switch')).toBeNull()
+  expect(queryByRole('checkbox', {queryFallbacks: true})).toBeNull()
+})
