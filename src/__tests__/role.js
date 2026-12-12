@@ -780,7 +780,9 @@ test('TextMatch serialization for description filter in error message', () => {
 test.each([' ', '\t', '\n', '\r', '\f'])(
   'treats %j as whitespace between explicit roles',
   whitespace => {
-    const {getByTestId, queryByRole} = render('<div data-testid="target"></div>')
+    const {getByTestId, queryByRole} = render(
+      '<div data-testid="target"></div>',
+    )
     const target = getByTestId('target')
     target.setAttribute('role', ` ${whitespace}switch${whitespace}checkbox `)
 
