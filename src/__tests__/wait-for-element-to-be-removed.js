@@ -200,3 +200,22 @@ test('resolves when a connected shadow host is removed', async () => {
   expect(shadowRoot.contains(child)).toBe(true)
   await expect(removal).resolves.toBeUndefined()
 })
+
+test('resolves when a nested shadow host is removed from a detached fragment', async () => {
+  const fragment = document.createDocumentFragment()
+  const outerHost = document.createElement('div')
+  const innerHost = document.createElement('div')
+  const outerRoot = outerHost.attachShadow({mode: 'open'})
+  const innerRoot = innerHost.attachShadow({mode: 'closed'})
+  const child = document.createElement('span')
+  innerRoot.appendChild(child)
+  outerRoot.appendChild(innerHost)
+  fragment.appendChild(outerHost)
+
+  expect(child.isConnected).toBe(false)
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  outerHost.remove()
+
+  expect(innerRoot.contains(child)).toBe(true)
+  await expect(removal).resolves.toBeUndefined()
+})
