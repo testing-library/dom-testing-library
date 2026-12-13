@@ -150,3 +150,72 @@ test('accepts an array of elements as an argument and waits for those elements t
   }, 50)
   await waitForElementToBeRemoved([div1, div2], {timeout: 200})
 })
+
+test('waits for an element to be removed with its parent from a fragment', async () => {
+  const fragment = document.createDocumentFragment()
+  const parent = document.createElement('div')
+  const child = document.createElement('span')
+  parent.appendChild(child)
+  fragment.appendChild(parent)
+
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  parent.remove()
+
+  await expect(removal).resolves.toBeUndefined()
+})
+
+test('accepts a direct child of a shadow root', async () => {
+  const host = document.createElement('div')
+  const shadowRoot = host.attachShadow({mode: 'open'})
+  const child = document.createElement('span')
+  shadowRoot.appendChild(child)
+
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  child.remove()
+
+  await expect(removal).resolves.toBeUndefined()
+})
+
+test('still waits for removal from a detached element', async () => {
+  const parent = document.createElement('div')
+  const child = document.createElement('span')
+  parent.appendChild(child)
+
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  child.remove()
+
+  await expect(removal).resolves.toBeUndefined()
+})
+
+test('resolves when a connected shadow host is removed', async () => {
+  const host = document.createElement('div')
+  const shadowRoot = host.attachShadow({mode: 'open'})
+  const child = document.createElement('span')
+  shadowRoot.appendChild(child)
+  document.body.appendChild(host)
+
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  host.remove()
+
+  expect(shadowRoot.contains(child)).toBe(true)
+  await expect(removal).resolves.toBeUndefined()
+})
+
+test('resolves when a nested shadow host is removed from a detached fragment', async () => {
+  const fragment = document.createDocumentFragment()
+  const outerHost = document.createElement('div')
+  const innerHost = document.createElement('div')
+  const outerRoot = outerHost.attachShadow({mode: 'open'})
+  const innerRoot = innerHost.attachShadow({mode: 'closed'})
+  const child = document.createElement('span')
+  innerRoot.appendChild(child)
+  outerRoot.appendChild(innerHost)
+  fragment.appendChild(outerHost)
+
+  expect(child.isConnected).toBe(false)
+  const removal = waitForElementToBeRemoved(child, {timeout: 200})
+  outerHost.remove()
+
+  expect(innerRoot.contains(child)).toBe(true)
+  await expect(removal).resolves.toBeUndefined()
+})

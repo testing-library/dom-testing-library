@@ -19,10 +19,20 @@ async function waitForElementToBeRemoved(callback, options) {
     initialCheck(callback)
     const elements = Array.isArray(callback) ? callback : [callback]
     const getRemainingElements = elements.map(element => {
-      let parent = element.parentElement
-      if (parent === null) return () => null
-      while (parent.parentElement) parent = parent.parentElement
-      return () => (parent.contains(element) ? element : null)
+      const containers = []
+      let node = element
+      while (node) {
+        const root = node.getRootNode()
+        if (root === node) break
+        containers.push({root, target: node})
+        // A shadow root can still hold the element after its host is removed.
+        node = root.nodeType === root.DOCUMENT_FRAGMENT_NODE ? root.host : null
+      }
+      return () =>
+        containers.length &&
+        containers.every(({root, target}) => root.contains(target))
+          ? element
+          : null
     })
     callback = () => getRemainingElements.map(c => c()).filter(Boolean)
   }
