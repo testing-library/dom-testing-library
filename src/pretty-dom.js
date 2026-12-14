@@ -45,6 +45,26 @@ function filterCommentsAndDefaultIgnoreTagsTags(value) {
   )
 }
 
+function truncateHighlighted(content, maxLength) {
+  // Ignore pretty-format's ANSI styles when counting visible characters.
+  const escape = '\u001b'
+  const colors = new RegExp(`${escape}\\[\\d+m`, 'g')
+  let end = Number(maxLength)
+  let match = colors.exec(content)
+
+  while (match && match.index <= end) {
+    end += match[0].length
+    match = colors.exec(content)
+  }
+
+  if (content.length <= end) {
+    return content
+  }
+
+  const reset = end > maxLength ? `${escape}[0m` : ''
+  return `${content.slice(0, end)}${reset}...`
+}
+
 function prettyDOM(dom, maxLength, options = {}) {
   if (!dom) {
     dom = getDocument().body
@@ -86,17 +106,25 @@ function prettyDOM(dom, maxLength, options = {}) {
   const domPlugin = createDOMElementFilter(filterNode, () => {
     includesShadowRoot = true
   })
-  const debugContent = prettyFormat.format(dom, {
+  const formatOptions = {
     plugins: [domPlugin, DOMCollection],
     printFunctionName: false,
     highlight: shouldHighlight(),
     ...prettyFormatOptions,
-  })
+  }
+  const debugContent = prettyFormat.format(dom, formatOptions)
+
   // outerHTML omits the contents of shadow roots.
   const length = includesShadowRoot ? debugContent.length : dom.outerHTML.length
-  return length > maxLength
-    ? `${debugContent.slice(0, maxLength)}...`
-    : debugContent
+  if (length > maxLength) {
+    if (includesShadowRoot && formatOptions.highlight && maxLength > 0) {
+      return truncateHighlighted(debugContent, maxLength)
+    }
+
+    return `${debugContent.slice(0, maxLength)}...`
+  }
+
+  return debugContent
 }
 
 const logDOM = (...args) => {
