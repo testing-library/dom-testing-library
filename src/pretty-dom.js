@@ -1,5 +1,5 @@
 import * as prettyFormat from 'pretty-format'
-import createDOMElementFilter from './DOMElementFilter'
+import createDOMElementFilter, {isShadowRoot} from './DOMElementFilter'
 import {getUserCodeFrame} from './get-user-code-frame'
 import {getDocument} from './helpers'
 import {getConfig} from './config'
@@ -45,6 +45,26 @@ function filterCommentsAndDefaultIgnoreTagsTags(value) {
   )
 }
 
+function truncateHighlighted(content, maxLength) {
+  // Ignore pretty-format's ANSI styles when counting visible characters.
+  const escape = '\u001b'
+  const colors = new RegExp(`${escape}\\[\\d+m`, 'g')
+  let end = Number(maxLength)
+  let match = colors.exec(content)
+
+  while (match && match.index <= end) {
+    end += match[0].length
+    match = colors.exec(content)
+  }
+
+  if (content.length <= end) {
+    return content
+  }
+
+  const reset = end > maxLength ? `${escape}[0m` : ''
+  return `${content.slice(0, end)}${reset}...`
+}
+
 function prettyDOM(dom, maxLength, options = {}) {
   if (!dom) {
     dom = getDocument().body
@@ -71,9 +91,10 @@ function prettyDOM(dom, maxLength, options = {}) {
     // To don't fall with `in` operator
     dom = {}
   }
-  if (!('outerHTML' in dom)) {
+  let includesShadowRoot = isShadowRoot(dom)
+  if (!('outerHTML' in dom) && !includesShadowRoot) {
     throw new TypeError(
-      `Expected an element or document but got ${domTypeName}`,
+      `Expected an element, document or shadow root but got ${domTypeName}`,
     )
   }
 
@@ -82,15 +103,28 @@ function prettyDOM(dom, maxLength, options = {}) {
     ...prettyFormatOptions
   } = options
 
-  const debugContent = prettyFormat.format(dom, {
-    plugins: [createDOMElementFilter(filterNode), DOMCollection],
+  const domPlugin = createDOMElementFilter(filterNode, () => {
+    includesShadowRoot = true
+  })
+  const formatOptions = {
+    plugins: [domPlugin, DOMCollection],
     printFunctionName: false,
     highlight: shouldHighlight(),
     ...prettyFormatOptions,
-  })
-  return maxLength !== undefined && dom.outerHTML.length > maxLength
-    ? `${debugContent.slice(0, maxLength)}...`
-    : debugContent
+  }
+  const debugContent = prettyFormat.format(dom, formatOptions)
+
+  // outerHTML omits the contents of shadow roots.
+  const length = includesShadowRoot ? debugContent.length : dom.outerHTML.length
+  if (length > maxLength) {
+    if (includesShadowRoot && formatOptions.highlight && maxLength > 0) {
+      return truncateHighlighted(debugContent, maxLength)
+    }
+
+    return `${debugContent.slice(0, maxLength)}...`
+  }
+
+  return debugContent
 }
 
 const logDOM = (...args) => {

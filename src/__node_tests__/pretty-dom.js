@@ -1,3 +1,4 @@
+import {stripVTControlCharacters} from 'util'
 import {JSDOM} from 'jsdom'
 import {prettyDOM} from '../pretty-dom'
 
@@ -104,3 +105,35 @@ test('prettyDOM handles a COLORS env variable of empty string by colorizing for 
   `)
   process.versions.node = originalNodeVersion
 })
+
+test('prettyDOM leaves a truncated shadow marker unstyled', () => {
+  const {container} = render('')
+  const root = container.attachShadow({mode: 'open'})
+  root.innerHTML = '<button>Save changes</button>'
+
+  expect(prettyDOM(root, 7, {highlight: true})).toBe('#shadow...')
+})
+
+test.each(['host', 'root'])(
+  'prettyDOM ignores color codes when truncating a shadow %s',
+  target => {
+    const {container} = render('<article></article>')
+    const host = container.firstChild
+    const root = host.attachShadow({mode: 'open'})
+    root.innerHTML = '<button>Save changes</button>'
+
+    const node = target === 'host' ? host : root
+    const plain = prettyDOM(node, Infinity, {highlight: false})
+    const colored = prettyDOM(node, Infinity, {highlight: true})
+
+    expect(prettyDOM(node, plain.length, {highlight: true})).toBe(colored)
+
+    const limit = plain.indexOf('button') + 2
+    const truncated = prettyDOM(node, limit, {highlight: true})
+
+    expect(stripVTControlCharacters(truncated)).toBe(
+      prettyDOM(node, limit, {highlight: false}),
+    )
+    expect(truncated).toContain('\u001b[0m...')
+  },
+)
