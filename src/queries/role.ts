@@ -212,26 +212,26 @@ const queryAllByRole: AllByRole = (
       })
     })
     .filter(element => {
-      if (selected !== undefined) {
-        return selected === computeAriaSelected(element)
+      if (selected !== undefined && selected !== computeAriaSelected(element)) {
+        return false
       }
-      if (busy !== undefined) {
-        return busy === computeAriaBusy(element)
+      if (busy !== undefined && busy !== computeAriaBusy(element)) {
+        return false
       }
-      if (checked !== undefined) {
-        return checked === computeAriaChecked(element)
+      if (checked !== undefined && checked !== computeAriaChecked(element)) {
+        return false
       }
-      if (pressed !== undefined) {
-        return pressed === computeAriaPressed(element)
+      if (pressed !== undefined && pressed !== computeAriaPressed(element)) {
+        return false
       }
-      if (current !== undefined) {
-        return current === computeAriaCurrent(element)
+      if (current !== undefined && current !== computeAriaCurrent(element)) {
+        return false
       }
-      if (expanded !== undefined) {
-        return expanded === computeAriaExpanded(element)
+      if (expanded !== undefined && expanded !== computeAriaExpanded(element)) {
+        return false
       }
-      if (level !== undefined) {
-        return level === computeHeadingLevel(element)
+      if (level !== undefined && level !== computeHeadingLevel(element)) {
+        return false
       }
       if (
         valueNow !== undefined ||
