@@ -28,6 +28,42 @@ test('by default logs accessible roles when it fails', () => {
   `)
 })
 
+test('shows non-breaking spaces in accessible role diagnostics', () => {
+  const {container, getByRole, queryByRole} = render('<div />')
+  const names = [
+    '1\u00a0000',
+    '2\u202f000',
+    String.raw`Literal \u00A0`,
+    'Slash \\\u00a0x',
+    '3 000',
+    String.raw`Normal A\B`,
+  ]
+  for (const name of names) {
+    const button = document.createElement('button')
+    button.textContent = name
+    container.appendChild(button)
+  }
+
+  let message
+  try {
+    getByRole('article')
+  } catch (error) {
+    message = error.message
+  }
+  expect(message.match(/Name "[^"]*":/g)).toEqual([
+    String.raw`Name "1\u00A0000":`,
+    String.raw`Name "2\u202F000":`,
+    String.raw`Name "Literal \\u00A0":`,
+    String.raw`Name "Slash \\\u00A0x":`,
+    'Name "3 000":',
+    String.raw`Name "Normal A\B":`,
+  ])
+  expect(queryByRole('button', {name: '1 000'})).toBeNull()
+  expect(getByRole('button', {name: names[0]})).toBe(
+    container.querySelector('button'),
+  )
+})
+
 test('when hidden: true logs available roles when it fails', () => {
   const {getByRole} = render(`<div hidden><h1>Hi</h1></div>`)
   expect(() => getByRole('article', {hidden: true}))
