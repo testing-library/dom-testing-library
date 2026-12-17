@@ -202,6 +202,7 @@ test('`pressed: true|false` matches `pressed` elements with proper role', () => 
 test.each([
   ['true', true],
   ['false', false],
+  ['', false],
   ['date', 'date'],
   ['location', 'location'],
   ['page', 'page'],
