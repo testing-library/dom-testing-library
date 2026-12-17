@@ -55,7 +55,7 @@ function isLabelable(element: Element) {
 }
 
 function getLabels(
-  container: Element,
+  labelRoot: ParentNode,
   element: Element,
   {selector = '*'} = {},
 ): {content: string | null; formControl: HTMLElement | null}[] {
@@ -63,7 +63,7 @@ function getLabels(
   const labelsId = ariaLabelledBy ? ariaLabelledBy.split(' ') : []
   return labelsId.length
     ? labelsId.map(labelId => {
-        const labellingElement = container.querySelector<HTMLElement>(
+        const labellingElement = labelRoot.querySelector<HTMLElement>(
           `[id="${labelId}"]`,
         )
         return labellingElement

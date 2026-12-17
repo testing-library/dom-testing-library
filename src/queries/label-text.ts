@@ -64,7 +64,11 @@ const queryAllByLabelText: AllByText = (
       )
     })
     .reduce<HTMLElement[]>((labelledElements, labelledElement) => {
-      const labelList = getLabels(container, labelledElement, {selector})
+      const labelList = getLabels(
+        labelledElement.getRootNode() as ParentNode,
+        labelledElement,
+        {selector},
+      )
       labelList
         .filter(label => Boolean(label.formControl))
         .forEach(label => {
