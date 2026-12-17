@@ -49,7 +49,8 @@ function isInaccessible(element, options = {}) {
   } = options
   const window = element.ownerDocument.defaultView
   // since visibility is inherited we can exit early
-  if (window.getComputedStyle(element).visibility === 'hidden') {
+  const {visibility} = window.getComputedStyle(element)
+  if (visibility === 'hidden' || visibility === 'collapse') {
     return true
   }
 
