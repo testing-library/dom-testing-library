@@ -191,6 +191,17 @@ function getRoles(container, {hidden = false} = {}) {
     }, {})
 }
 
+function formatRoleName(name) {
+  // Distinguish literal escapes from actual non-breaking spaces.
+  return name.replace(
+    /\\+(?=u(?:00a0|202f)|[\u00a0\u202f])|[\u00a0\u202f]/gi,
+    part => {
+      if (part.startsWith('\\')) return part.replace(/\\/g, '\\\\')
+      return part === '\u00a0' ? '\\u00A0' : '\\u202F'
+    },
+  )
+}
+
 function prettyRoles(dom, {hidden, includeDescription}) {
   const roles = getRoles(dom, {hidden})
   // We prefer to skip generic role, we don't recommend it
@@ -200,10 +211,11 @@ function prettyRoles(dom, {hidden, includeDescription}) {
       const delimiterBar = '-'.repeat(50)
       const elementsString = elements
         .map(el => {
-          const nameString = `Name "${computeAccessibleName(el, {
+          const name = computeAccessibleName(el, {
             computedStyleSupportsPseudoElements:
               getConfig().computedStyleSupportsPseudoElements,
-          })}":\n`
+          })
+          const nameString = `Name "${formatRoleName(name)}":\n`
 
           const domString = prettyDOM(el.cloneNode(false))
 
