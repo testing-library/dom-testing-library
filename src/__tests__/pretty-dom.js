@@ -147,3 +147,14 @@ test('prettyDOM supports anonymous custom elements', () => {
     </div>
   `)
 })
+
+test('passes only the node to the prettyDOM filter', () => {
+  const {container} = render('<span>Keep me</span><code>Skip me</code>')
+  const result = prettyDOM(container, undefined, {
+    filterNode: (node, excluded = new Set(['CODE'])) =>
+      !excluded.has(node.nodeName),
+  })
+
+  expect(result).toContain('Keep me')
+  expect(result).not.toContain('Skip me')
+})
