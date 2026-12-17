@@ -683,3 +683,17 @@ test('should find label text using the aria-labelledby', () => {
   `,
   )
 })
+
+test.each([
+  ["owner's-profile", "owner\\'s-profile"],
+  ['path\\to', 'path\\\\to'],
+  ['line\nbreak', 'line\\nbreak'],
+  ['say "hi"', 'say "hi"'],
+])('renders a valid test ID suggestion for %p', (id, literal) => {
+  const element = document.createElement('div')
+  element.setAttribute('data-testid', id)
+
+  const suggestion = getSuggestedQuery(element, 'get', 'TestId')
+  expect(suggestion.queryArgs).toEqual([id])
+  expect(suggestion.toString()).toBe(`getByTestId('${literal}')`)
+})

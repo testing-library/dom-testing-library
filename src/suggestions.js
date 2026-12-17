@@ -52,7 +52,13 @@ function makeSuggestion(queryName, element, content, {variant, name}) {
       }
       let [text, options] = queryArgs
 
-      text = typeof text === 'string' ? `'${text}'` : text
+      if (typeof text === 'string') {
+        const escaped = JSON.stringify(text)
+          .slice(1, -1)
+          .replace(/\\"/g, '"')
+          .replace(/'/g, "\\'")
+        text = `'${escaped}'`
+      }
 
       options = options
         ? `, { ${Object.entries(options)
