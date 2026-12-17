@@ -1320,16 +1320,35 @@ test('ByText error message ignores not the same elements as configured in `ignor
   `)
 })
 
+function createLabelRoot(rootType) {
+  const host = document.createElement('div')
+  const root =
+    rootType === 'fragment'
+      ? document.createDocumentFragment()
+      : rootType === 'shadow root'
+      ? host.attachShadow({mode: 'open'})
+      : host
+  const decoy = document.createElement('span')
+  decoy.id = 'shipping-address-label'
+  decoy.textContent = 'Outside the root'
+  if (rootType === 'document' || rootType === 'shadow root') {
+    document.body.appendChild(host)
+  }
+  if (rootType !== 'document') document.body.appendChild(decoy)
+
+  return {
+    root,
+    cleanup() {
+      host.remove()
+      decoy.remove()
+    },
+  }
+}
+
 test.each(['document', 'fragment', 'shadow root', 'detached element'])(
   'scoped label queries resolve ID references within the same %s',
   rootType => {
-    const host = document.createElement('div')
-    const root =
-      rootType === 'fragment'
-        ? document.createDocumentFragment()
-        : rootType === 'shadow root'
-        ? host.attachShadow({mode: 'open'})
-        : host
+    const {root, cleanup} = createLabelRoot(rootType)
     const fixture = document.createElement('div')
     fixture.innerHTML = `
       <span id="shipping-address-label">Shipping address</span>
@@ -1337,13 +1356,6 @@ test.each(['document', 'fragment', 'shadow root', 'detached element'])(
       <section><input aria-labelledby="shipping-address-label" /></section>
     `
     root.appendChild(fixture)
-    const decoy = document.createElement('span')
-    decoy.id = 'shipping-address-label'
-    decoy.textContent = 'Outside the root'
-    if (rootType === 'document' || rootType === 'shadow root') {
-      document.body.appendChild(host)
-    }
-    if (rootType !== 'document') document.body.appendChild(decoy)
 
     try {
       const section = fixture.querySelector('section')
@@ -1353,8 +1365,7 @@ test.each(['document', 'fragment', 'shadow root', 'detached element'])(
       ])
       expect(within(section).queryByLabelText('Outside the root')).toBeNull()
     } finally {
-      host.remove()
-      decoy.remove()
+      cleanup()
     }
   },
 )
