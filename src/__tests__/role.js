@@ -776,3 +776,25 @@ test('TextMatch serialization for description filter in error message', () => {
     </body>
   `)
 })
+
+test('excludes collapsed visibility but preserves a visible descendant', () => {
+  const {getAllByRole} = render(`
+    <div style="visibility: collapse">
+      <button>Inherited collapse</button>
+      <button style="visibility: visible">Visible override</button>
+    </div>
+    <table>
+      <tr style="visibility: collapse"><td>Collapsed row</td></tr>
+      <tr><td>Visible row</td></tr>
+    </table>
+  `)
+
+  expect(getAllByRole('button').map(button => button.textContent)).toEqual([
+    'Visible override',
+  ])
+  expect(getAllByRole('button', {hidden: true})).toHaveLength(2)
+  expect(getAllByRole('row').map(row => row.textContent)).toEqual([
+    'Visible row',
+  ])
+  expect(getAllByRole('row', {hidden: true})).toHaveLength(2)
+})
