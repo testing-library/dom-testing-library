@@ -174,13 +174,21 @@ const queryAllByRole: AllByRole = (
     }
   }
 
-  const subtreeIsInaccessibleCache = new WeakMap<Element, Boolean>()
-  function cachedIsSubtreeInaccessible(element: Element) {
-    if (!subtreeIsInaccessibleCache.has(element)) {
-      subtreeIsInaccessibleCache.set(element, isSubtreeInaccessible(element))
+  const subtreeIsInaccessibleCache = new WeakMap<Element, boolean>()
+  const ancestorIsInaccessibleCache = new WeakMap<Element, boolean>()
+  function cachedIsSubtreeInaccessible(element: Element, isAncestor: boolean) {
+    const cache = isAncestor
+      ? ancestorIsInaccessibleCache
+      : subtreeIsInaccessibleCache
+    const cached = cache.get(element)
+
+    if (cached !== undefined) {
+      return cached
     }
 
-    return subtreeIsInaccessibleCache.get(element) as boolean
+    const inaccessible = isSubtreeInaccessible(element, isAncestor)
+    cache.set(element, inaccessible)
+    return inaccessible
   }
 
   return Array.from(
