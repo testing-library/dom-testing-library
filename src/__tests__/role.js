@@ -135,6 +135,9 @@ test('excludes descendants skipped by content-visibility but not the element its
     </div>
     <div style="content-visibility: auto"><button id="auto">Auto child</button></div>
     <div style="content-visibility: visible"><button id="visible">Visible child</button></div>
+    <section aria-label="Root" style="content-visibility: hidden">
+      <section aria-label="Child"></section>
+    </section>
   `)
   const view = container.ownerDocument.defaultView
   const getComputedStyle = view.getComputedStyle.bind(view)
@@ -164,6 +167,15 @@ test('excludes descendants skipped by content-visibility but not the element its
     expect(
       queryAllByRole('button', {hidden: true}).map(button => button.id),
     ).toEqual(['root', 'nested', 'auto', 'visible'])
+    // Root is both a match and an ancestor of another match.
+    expect(
+      queryAllByRole('region').map(region => region.getAttribute('aria-label')),
+    ).toEqual(['Root'])
+    expect(
+      queryAllByRole('region', {hidden: true}).map(region =>
+        region.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Root', 'Child'])
   } finally {
     mockStyle.mockRestore()
   }
