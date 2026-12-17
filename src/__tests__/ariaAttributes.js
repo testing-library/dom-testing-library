@@ -379,3 +379,33 @@ test('`expanded: true|false` matches `expanded` elements with proper role', () =
   expect(getByRole('button', {expanded: true})).toBeInTheDocument()
   expect(getByRole('button', {expanded: false})).toBeInTheDocument()
 })
+
+test('applies multiple aria state filters together', () => {
+  const {getAllByRole, getByRole} = render(`
+    <button aria-pressed="true" aria-expanded="true">Both</button>
+    <button aria-pressed="true" aria-expanded="false">Pressed only</button>
+    <button aria-pressed="false" aria-expanded="true">Expanded only</button>
+    <div role="tab" aria-selected="true" aria-busy="false">Ready</div>
+    <div role="tab" aria-selected="true" aria-busy="true">Loading</div>
+    <div role="tab" aria-selected="false" aria-busy="false">Not selected</div>
+  `)
+
+  expect(getAllByRole('button', {pressed: true, expanded: true})).toEqual([
+    getByRole('button', {name: 'Both'}),
+  ])
+  expect(getAllByRole('tab', {selected: true, busy: false})).toEqual([
+    getByRole('tab', {name: 'Ready'}),
+  ])
+})
+
+test('applies an aria state filter together with a value filter', () => {
+  const {getAllByRole, getByRole} = render(`
+    <div role="slider" aria-label="Matching" aria-current="true" aria-valuenow="10"></div>
+    <div role="slider" aria-label="Wrong value" aria-current="true" aria-valuenow="20"></div>
+    <div role="slider" aria-label="Not current" aria-current="false" aria-valuenow="10"></div>
+  `)
+
+  expect(getAllByRole('slider', {current: true, value: {now: 10}})).toEqual([
+    getByRole('slider', {name: 'Matching'}),
+  ])
+})
