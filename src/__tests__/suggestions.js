@@ -697,27 +697,31 @@ test.each([
   expect(suggestion.toString()).toBe(`getByTestId('${literal}')`)
 })
 
-test.each([
-  ['ordinary', 'ordinary', false],
-  ['left  right', 'left  right', true],
-  [' leading', ' leading', true],
-  ['trailing ', 'trailing ', true],
-  ['a\u00a0b', 'a\u00a0b', true],
-  ['line\nbreak', 'line\\nbreak', true],
-])(
-  'suggests a working literal test ID query for %p',
-  (id, literal, literalMatch) => {
-    const {container, getByTitle, getByTestId} = render('<div title="" />')
-    const element = container.firstElementChild
-    element.setAttribute('data-testid', id)
+test('suggests an ordinary test ID query without normalization options', () => {
+  const {container, getByTitle, getByTestId} = render(
+    '<div title="" data-testid="ordinary" />',
+  )
 
-    const options = literalMatch ? {trim: false, collapseWhitespace: false} : {}
-    const optionsText = literalMatch
-      ? ', { trim: false, collapseWhitespace: false }'
-      : ''
-    expect(() => getByTitle('', {suggest: true})).toThrow(
-      "getByTestId('" + literal + "'" + optionsText + ')',
-    )
-    expect(getByTestId(id, options)).toBe(element)
-  },
-)
+  expect(() => getByTitle('', {suggest: true})).toThrow(
+    "getByTestId('ordinary')",
+  )
+  expect(getByTestId('ordinary')).toBe(container.firstElementChild)
+})
+
+test.each([
+  ['left  right', 'left  right'],
+  [' leading', ' leading'],
+  ['trailing ', 'trailing '],
+  ['a\u00a0b', 'a\u00a0b'],
+  ['line\nbreak', 'line\\nbreak'],
+])('suggests a working literal test ID query for %p', (id, literal) => {
+  const {container, getByTitle, getByTestId} = render('<div title="" />')
+  const element = container.firstElementChild
+  element.setAttribute('data-testid', id)
+
+  const options = {trim: false, collapseWhitespace: false}
+  expect(() => getByTitle('', {suggest: true})).toThrow(
+    `getByTestId('${literal}', { trim: false, collapseWhitespace: false })`,
+  )
+  expect(getByTestId(id, options)).toBe(element)
+})
