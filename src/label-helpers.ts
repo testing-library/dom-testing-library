@@ -55,17 +55,19 @@ function isLabelable(element: Element) {
 }
 
 function getLabels(
-  container: Element,
+  labelRoot: ParentNode,
   element: Element,
   {selector = '*'} = {},
 ): {content: string | null; formControl: HTMLElement | null}[] {
   const ariaLabelledBy = element.getAttribute('aria-labelledby')
   const labelsId = ariaLabelledBy ? ariaLabelledBy.split(' ') : []
+  const detachedRoot = labelRoot.nodeType === 1 ? (labelRoot as Element) : null
   return labelsId.length
     ? labelsId.map(labelId => {
-        const labellingElement = container.querySelector<HTMLElement>(
-          `[id="${labelId}"]`,
-        )
+        const labellingElement =
+          detachedRoot && labelId !== '' && detachedRoot.id === labelId
+            ? detachedRoot
+            : labelRoot.querySelector<HTMLElement>(`[id="${labelId}"]`)
         return labellingElement
           ? {content: getLabelContent(labellingElement), formControl: null}
           : {content: '', formControl: null}

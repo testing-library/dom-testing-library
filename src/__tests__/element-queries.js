@@ -1,5 +1,6 @@
 import jestSnapshotSerializerAnsi from 'jest-snapshot-serializer-ansi'
 import {configure, getConfig} from '../config'
+import {within} from '../index'
 import {render, renderIntoDocument} from './helpers/test-utils'
 
 expect.addSnapshotSerializer(jestSnapshotSerializerAnsi)
@@ -1317,4 +1318,77 @@ test('ByText error message ignores not the same elements as configured in `ignor
       
     </body>
   `)
+})
+
+function createLabelRoot(rootType) {
+  const host = document.createElement('div')
+  const root =
+    rootType === 'fragment'
+      ? document.createDocumentFragment()
+      : rootType === 'shadow root'
+      ? host.attachShadow({mode: 'open'})
+      : host
+  const decoy = document.createElement('span')
+  decoy.id = 'shipping-address-label'
+  decoy.textContent = 'Outside the root'
+  if (rootType === 'document' || rootType === 'shadow root') {
+    document.body.appendChild(host)
+  }
+  if (rootType !== 'document') document.body.appendChild(decoy)
+
+  return {
+    root,
+    cleanup() {
+      host.remove()
+      decoy.remove()
+    },
+  }
+}
+
+test.each(['document', 'fragment', 'shadow root', 'detached element'])(
+  'scoped label queries resolve ID references within the same %s',
+  rootType => {
+    const {root, cleanup} = createLabelRoot(rootType)
+    const fixture = document.createElement('div')
+    fixture.innerHTML = `
+      <span id="shipping-address-label">Shipping address</span>
+      <input aria-labelledby="shipping-address-label" />
+      <section><input aria-labelledby="shipping-address-label" /></section>
+    `
+    root.appendChild(fixture)
+
+    try {
+      const section = fixture.querySelector('section')
+      const input = section.querySelector('input')
+      expect(within(section).queryAllByLabelText('Shipping address')).toEqual([
+        input,
+      ])
+      expect(within(section).queryByLabelText('Outside the root')).toBeNull()
+    } finally {
+      cleanup()
+    }
+  },
+)
+
+test('resolves a detached root as an aria-labelledby target', () => {
+  const root = document.createElement('section')
+  root.id = 'owner'
+  root.innerHTML = 'Owner <div><input aria-labelledby="owner" /></div>'
+  const scope = root.querySelector('div')
+  const input = scope.querySelector('input')
+  const queries = within(scope)
+
+  document.body.append(root)
+  try {
+    expect(queries.getByLabelText('Owner')).toBe(input)
+  } finally {
+    root.remove()
+  }
+
+  expect(queries.getByLabelText('Owner')).toBe(input)
+
+  // Empty tokens must not identify an idless detached root.
+  root.removeAttribute('id')
+  input.setAttribute('aria-labelledby', ' ')
+  expect(queries.queryByLabelText('Owner')).toBeNull()
 })
