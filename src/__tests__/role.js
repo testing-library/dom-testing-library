@@ -148,6 +148,45 @@ test('by default excludes elements which have visibility hidden', () => {
   `)
 })
 
+test('excludes skipped content without excluding the content-visibility root', () => {
+  const {container, queryAllByRole} = render(`
+    <button id="root" aria-label="Root"></button>
+    <div id="hidden-parent"><button id="hidden">Skipped</button></div>
+    <div id="auto-parent"><button id="auto">Auto</button></div>
+    <div id="contents-parent"><button id="contents">Contents</button></div>
+    <span id="inline-parent"><button id="inline">Inline</button></span>
+  `)
+  const view = container.ownerDocument.defaultView
+  const getComputedStyle = view.getComputedStyle.bind(view)
+  // jsdom does not expose computed content-visibility.
+  const styles = new Map([
+    ['root', {display: 'block', contentVisibility: 'hidden'}],
+    ['hidden-parent', {display: 'block', contentVisibility: 'hidden'}],
+    ['auto-parent', {display: 'block', contentVisibility: 'auto'}],
+    ['contents-parent', {display: 'contents', contentVisibility: 'hidden'}],
+    ['inline-parent', {display: 'inline', contentVisibility: 'hidden'}],
+  ])
+  const spy = jest
+    .spyOn(view, 'getComputedStyle')
+    .mockImplementation(element =>
+      Object.assign(getComputedStyle(element), styles.get(element.id)),
+    )
+
+  try {
+    expect(queryAllByRole('button').map(button => button.id)).toEqual([
+      'root',
+      'auto',
+      'contents',
+      'inline',
+    ])
+    expect(
+      queryAllByRole('button', {hidden: true}).map(button => button.id),
+    ).toEqual(['root', 'hidden', 'auto', 'contents', 'inline'])
+  } finally {
+    spy.mockRestore()
+  }
+})
+
 test('by default excludes elements which have aria-hidden="true" or any of their parents', () => {
   // > if it, or any of its ancestors [...] have their aria-hidden attribute value set to true.
   // -- https://www.w3.org/TR/wai-aria/#aria-hidden

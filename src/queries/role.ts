@@ -174,10 +174,27 @@ const queryAllByRole: AllByRole = (
     }
   }
 
+  const styleCache = new WeakMap<Element, CSSStyleDeclaration>()
+  function cachedGetStyle(element: Element): CSSStyleDeclaration {
+    let style = styleCache.get(element)
+    if (!style) {
+      const view = element.ownerDocument.defaultView
+      if (!view) {
+        throw new Error('Could not find window for computed styles')
+      }
+      style = view.getComputedStyle(element)
+      styleCache.set(element, style)
+    }
+    return style
+  }
+
   const subtreeIsInaccessibleCache = new WeakMap<Element, Boolean>()
   function cachedIsSubtreeInaccessible(element: Element) {
     if (!subtreeIsInaccessibleCache.has(element)) {
-      subtreeIsInaccessibleCache.set(element, isSubtreeInaccessible(element))
+      subtreeIsInaccessibleCache.set(
+        element,
+        isSubtreeInaccessible(element, cachedGetStyle),
+      )
     }
 
     return subtreeIsInaccessibleCache.get(element) as boolean
@@ -299,6 +316,7 @@ const queryAllByRole: AllByRole = (
       return hidden === false
         ? isInaccessible(element, {
             isSubtreeInaccessible: cachedIsSubtreeInaccessible,
+            getStyle: cachedGetStyle,
           }) === false
         : true
     })
