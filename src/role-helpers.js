@@ -8,11 +8,15 @@ import {getConfig} from './config'
 
 const elementRoleList = buildElementRoleList(elementRoles)
 
+function getElementStyle(element) {
+  return element.ownerDocument.defaultView.getComputedStyle(element)
+}
+
 /**
  * @param {Element} element -
  * @returns {boolean} - `true` if `element` and its subtree are inaccessible
  */
-function isSubtreeInaccessible(element) {
+function isSubtreeInaccessible(element, getStyle = getElementStyle) {
   if (element.hidden === true) {
     return true
   }
@@ -21,12 +25,25 @@ function isSubtreeInaccessible(element) {
     return true
   }
 
-  const window = element.ownerDocument.defaultView
-  if (window.getComputedStyle(element).display === 'none') {
+  if (getStyle(element).display === 'none') {
     return true
   }
 
   return false
+}
+
+function skipsContents({contentVisibility, display}) {
+  if (contentVisibility !== 'hidden') {
+    return false
+  }
+
+  // This property only applies to boxes that support layout containment.
+  return (
+    display !== 'contents' &&
+    display !== 'inline' &&
+    !display.startsWith('ruby') &&
+    (!display.startsWith('table-') || display === 'table-cell')
+  )
 }
 
 /**
@@ -41,21 +58,29 @@ function isSubtreeInaccessible(element) {
  * @param {object} [options] -
  * @param {function (element: Element): boolean} options.isSubtreeInaccessible -
  * can be used to return cached results from previous isSubtreeInaccessible calls
+ * @param {function (element: Element): CSSStyleDeclaration} options.getStyle -
+ * can be used to share computed styles within a query
  * @returns {boolean} true if excluded, otherwise false
  */
 function isInaccessible(element, options = {}) {
   const {
-    isSubtreeInaccessible: isSubtreeInaccessibleImpl = isSubtreeInaccessible,
+    getStyle = getElementStyle,
+    isSubtreeInaccessible: isSubtreeInaccessibleImpl = node =>
+      isSubtreeInaccessible(node, getStyle),
   } = options
-  const window = element.ownerDocument.defaultView
   // since visibility is inherited we can exit early
-  if (window.getComputedStyle(element).visibility === 'hidden') {
+  if (getStyle(element).visibility === 'hidden') {
     return true
   }
 
   let currentElement = element
   while (currentElement) {
     if (isSubtreeInaccessibleImpl(currentElement)) {
+      return true
+    }
+
+    // content-visibility hides the contents, not the element itself.
+    if (currentElement !== element && skipsContents(getStyle(currentElement))) {
       return true
     }
 
