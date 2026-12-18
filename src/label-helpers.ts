@@ -1,3 +1,4 @@
+import {roles, type ARIARoleDefinitionKey} from 'aria-query'
 import {TEXT_NODE} from './helpers'
 
 const labelledNodeNames = [
@@ -34,6 +35,36 @@ function getLabelContent(element: Element): string | null {
   return textContent
 }
 
+function getReferencedAriaLabel(element: Element): string | undefined {
+  // An already-traversed ID reference can use its aria-label without following
+  // another aria-labelledby. Preserve existing value handling for controls.
+  const ariaLabel = element.getAttribute('aria-label')?.trim()
+  if (!ariaLabel) return undefined
+  const isNativeValueControl = element.matches('input, textarea, select')
+  const role = element
+    .getAttribute('role')
+    ?.match(/[^ \t\n\f\r ]+/g)
+    ?.find(
+      token => roles.get(token as ARIARoleDefinitionKey)?.abstract === false,
+    )
+  const isAdjustableRole =
+    role !== undefined &&
+    [
+      'textbox',
+      'searchbox',
+      'combobox',
+      'listbox',
+      'slider',
+      'spinbutton',
+      'scrollbar',
+    ].includes(role)
+  if (isNativeValueControl || isAdjustableRole || element.matches('slot')) {
+    return undefined
+  }
+
+  return ariaLabel
+}
+
 // Based on https://github.com/eps1lon/dom-accessibility-api/pull/352
 function getRealLabels(element: Element) {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- types are not aware of older browsers that don't implement `labels`
@@ -58,7 +89,11 @@ function getLabels(
   container: Element,
   element: Element,
   {selector = '*'} = {},
-): {content: string | null; formControl: HTMLElement | null}[] {
+): {
+  content: string | null
+  formControl: HTMLElement | null
+  referencedAriaLabel?: string
+}[] {
   const ariaLabelledBy = element.getAttribute('aria-labelledby')
   const labelsId = ariaLabelledBy ? ariaLabelledBy.split(' ') : []
   return labelsId.length
@@ -66,9 +101,14 @@ function getLabels(
         const labellingElement = container.querySelector<HTMLElement>(
           `[id="${labelId}"]`,
         )
-        return labellingElement
-          ? {content: getLabelContent(labellingElement), formControl: null}
-          : {content: '', formControl: null}
+        if (!labellingElement) return {content: '', formControl: null}
+        const content = getLabelContent(labellingElement)
+        const referencedAriaLabel = getReferencedAriaLabel(labellingElement)
+        return {
+          content,
+          formControl: null,
+          ...(referencedAriaLabel ? {referencedAriaLabel} : {}),
+        }
       })
     : Array.from(getRealLabels(element)).map(label => {
         const textToMatch = getLabelContent(label)

@@ -78,10 +78,23 @@ const queryAllByLabelText: AllByText = (
       const labelsValue = labelList
         .filter(label => Boolean(label.content))
         .map(label => label.content)
-      if (
-        matcher(labelsValue.join(' '), labelledElement, text, matchNormalizer)
-      ) {
+      const fullLabel = labelsValue.join(' ')
+      if (matcher(fullLabel, labelledElement, text, matchNormalizer)) {
         labelledElements.push(labelledElement)
+      } else if (labelList.some(label => label.referencedAriaLabel)) {
+        // Only add the full ID-reference combination. Using aria-label for
+        // subsets would make a standalone label match its referencing control.
+        const referencedLabels = labelList
+          .map(label => label.referencedAriaLabel ?? label.content)
+          .filter(Boolean)
+        const referencedFullLabel = referencedLabels.join(' ')
+        if (
+          referencedLabels.length > 1 &&
+          referencedFullLabel !== fullLabel &&
+          matcher(referencedFullLabel, labelledElement, text, matchNormalizer)
+        ) {
+          labelledElements.push(labelledElement)
+        }
       }
       if (labelsValue.length > 1) {
         labelsValue.forEach((labelValue, index) => {
