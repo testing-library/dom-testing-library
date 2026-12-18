@@ -102,3 +102,25 @@ test('does not re-run the full matcher when the alternate join is unchanged', ()
     .filter(([, element]) => element?.id === 'track')
   expect(fullMatches).toHaveLength(1)
 })
+
+test.each([
+  ['\u00a0textbox', 'Override times'],
+  ['textbox\u00a0', 'Override times'],
+  ['unknown\u00a0 textbox', '4 times'],
+  [' \tunknown\r textbox\n', '4 times'],
+])(
+  'uses ASCII separators when reading the referenced role %j',
+  (role, name) => {
+    const root = document.createElement('div')
+    root.innerHTML = `
+    <span id="edit" contenteditable aria-label="Override">4</span>
+    <span id="suffix">times</span>
+    <button id="target" aria-labelledby="edit suffix"></button>
+  `
+    root.querySelector('#edit').setAttribute('role', role)
+
+    expect(within(root).getByLabelText(name)).toBe(
+      root.querySelector('#target'),
+    )
+  },
+)

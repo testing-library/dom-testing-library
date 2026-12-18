@@ -43,9 +43,8 @@ function getReferencedAriaLabel(element: Element): string | undefined {
   const isNativeValueControl = element.matches('input, textarea, select')
   const role = element
     .getAttribute('role')
-    ?.trim()
-    .split(/[\t\n\f\r ]+/)
-    .find(
+    ?.match(/[^ \t\n\f\r ]+/g)
+    ?.find(
       token => roles.get(token as ARIARoleDefinitionKey)?.abstract === false,
     )
   const isAdjustableRole =
