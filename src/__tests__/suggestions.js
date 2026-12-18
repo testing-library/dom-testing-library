@@ -683,3 +683,45 @@ test('should find label text using the aria-labelledby', () => {
   `,
   )
 })
+
+test.each([
+  ["owner's-profile", "owner\\'s-profile"],
+  ['path\\to', 'path\\\\to'],
+  ['say "hi"', 'say "hi"'],
+])('renders a valid test ID suggestion for %p', (id, literal) => {
+  const element = document.createElement('div')
+  element.setAttribute('data-testid', id)
+
+  const suggestion = getSuggestedQuery(element, 'get', 'TestId')
+  expect(suggestion.queryArgs).toEqual([id])
+  expect(suggestion.toString()).toBe(`getByTestId('${literal}')`)
+})
+
+test('suggests an ordinary test ID query without normalization options', () => {
+  const {container, getByTitle, getByTestId} = render(
+    '<div title="" data-testid="ordinary" />',
+  )
+
+  expect(() => getByTitle('', {suggest: true})).toThrow(
+    "getByTestId('ordinary')",
+  )
+  expect(getByTestId('ordinary')).toBe(container.firstElementChild)
+})
+
+test.each([
+  ['left  right', 'left  right'],
+  [' leading', ' leading'],
+  ['trailing ', 'trailing '],
+  ['a\u00a0b', 'a\u00a0b'],
+  ['line\nbreak', 'line\\nbreak'],
+])('suggests a working literal test ID query for %p', (id, literal) => {
+  const {container, getByTitle, getByTestId} = render('<div title="" />')
+  const element = container.firstElementChild
+  element.setAttribute('data-testid', id)
+
+  const options = {trim: false, collapseWhitespace: false}
+  expect(() => getByTitle('', {suggest: true})).toThrow(
+    `getByTestId('${literal}', { trim: false, collapseWhitespace: false })`,
+  )
+  expect(getByTestId(id, options)).toBe(element)
+})
