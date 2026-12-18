@@ -687,7 +687,6 @@ test('should find label text using the aria-labelledby', () => {
 test.each([
   ["owner's-profile", "owner\\'s-profile"],
   ['path\\to', 'path\\\\to'],
-  ['line\nbreak', 'line\\nbreak'],
   ['say "hi"', 'say "hi"'],
 ])('renders a valid test ID suggestion for %p', (id, literal) => {
   const element = document.createElement('div')
@@ -697,3 +696,28 @@ test.each([
   expect(suggestion.queryArgs).toEqual([id])
   expect(suggestion.toString()).toBe(`getByTestId('${literal}')`)
 })
+
+test.each([
+  ['ordinary', 'ordinary', false],
+  ['left  right', 'left  right', true],
+  [' leading', ' leading', true],
+  ['trailing ', 'trailing ', true],
+  ['a\u00a0b', 'a\u00a0b', true],
+  ['line\nbreak', 'line\\nbreak', true],
+])(
+  'suggests a working literal test ID query for %p',
+  (id, literal, literalMatch) => {
+    const {container, getByTitle, getByTestId} = render('<div title="" />')
+    const element = container.firstElementChild
+    element.setAttribute('data-testid', id)
+
+    const options = literalMatch ? {trim: false, collapseWhitespace: false} : {}
+    const optionsText = literalMatch
+      ? ', { trim: false, collapseWhitespace: false }'
+      : ''
+    expect(() => getByTitle('', {suggest: true})).toThrow(
+      "getByTestId('" + literal + "'" + optionsText + ')',
+    )
+    expect(getByTestId(id, options)).toBe(element)
+  },
+)

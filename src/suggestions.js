@@ -24,6 +24,11 @@ function makeSuggestion(queryName, element, content, {variant, name}) {
       : getRegExpMatcher(content),
   ]
 
+  if (queryName === 'TestId' && normalize(content) !== content) {
+    queryOptions.trim = false
+    queryOptions.collapseWhitespace = false
+  }
+
   if (name) {
     queryOptions.name = getRegExpMatcher(name)
   }
