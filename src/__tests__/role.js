@@ -127,6 +127,60 @@ test('by default excludes elements which have display: none or any of their pare
   `)
 })
 
+test('excludes descendants skipped by content-visibility but not the element itself', () => {
+  const {container, queryAllByRole} = render(`
+    <button id="root" aria-label="Hidden root" style="content-visibility: hidden"></button>
+    <div style="content-visibility: hidden">
+      <button id="nested">Hidden child</button>
+    </div>
+    <div style="content-visibility: auto"><button id="auto">Auto child</button></div>
+    <div style="content-visibility: visible"><button id="visible">Visible child</button></div>
+    <section aria-label="Root" style="content-visibility: hidden">
+      <section aria-label="Child"></section>
+    </section>
+  `)
+  const view = container.ownerDocument.defaultView
+  const getComputedStyle = view.getComputedStyle.bind(view)
+  // jsdom does not expose this computed CSS property.
+  const contentVisibility = new Map([
+    ['content-visibility: hidden', 'hidden'],
+    ['content-visibility: auto', 'auto'],
+    ['content-visibility: visible', 'visible'],
+  ])
+  const mockStyle = jest
+    .spyOn(view, 'getComputedStyle')
+    .mockImplementation(element => {
+      const style = getComputedStyle(element)
+      Object.defineProperty(style, 'contentVisibility', {
+        value: contentVisibility.get(element.getAttribute('style')),
+        configurable: true,
+      })
+      return style
+    })
+
+  try {
+    expect(queryAllByRole('button').map(button => button.id)).toEqual([
+      'root',
+      'auto',
+      'visible',
+    ])
+    expect(
+      queryAllByRole('button', {hidden: true}).map(button => button.id),
+    ).toEqual(['root', 'nested', 'auto', 'visible'])
+    // Root is both a match and an ancestor of another match.
+    expect(
+      queryAllByRole('region').map(region => region.getAttribute('aria-label')),
+    ).toEqual(['Root'])
+    expect(
+      queryAllByRole('region', {hidden: true}).map(region =>
+        region.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Root', 'Child'])
+  } finally {
+    mockStyle.mockRestore()
+  }
+})
+
 test('by default excludes elements which have visibility hidden', () => {
   // works in jsdom < 15.2 only when the actual element in question has this
   // css property. only jsdom@^15.2 implements inheritance for `visibility`

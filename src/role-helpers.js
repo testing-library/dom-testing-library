@@ -10,9 +10,10 @@ const elementRoleList = buildElementRoleList(elementRoles)
 
 /**
  * @param {Element} element -
- * @returns {boolean} - `true` if `element` and its subtree are inaccessible
+ * @param {boolean} isAncestor - whether only the contents of this element are being checked
+ * @returns {boolean} - whether this element excludes the node being queried
  */
-function isSubtreeInaccessible(element) {
+function isSubtreeInaccessible(element, isAncestor) {
   if (element.hidden === true) {
     return true
   }
@@ -22,11 +23,12 @@ function isSubtreeInaccessible(element) {
   }
 
   const window = element.ownerDocument.defaultView
-  if (window.getComputedStyle(element).display === 'none') {
-    return true
-  }
-
-  return false
+  const style = window.getComputedStyle(element)
+  // content-visibility hides the contents, not the element itself.
+  return (
+    style.display === 'none' ||
+    (isAncestor && style.contentVisibility === 'hidden')
+  )
 }
 
 /**
@@ -39,7 +41,7 @@ function isSubtreeInaccessible(element) {
  *
  * @param {Element} element -
  * @param {object} [options] -
- * @param {function (element: Element): boolean} options.isSubtreeInaccessible -
+ * @param {function (Element, boolean): boolean} options.isSubtreeInaccessible -
  * can be used to return cached results from previous isSubtreeInaccessible calls
  * @returns {boolean} true if excluded, otherwise false
  */
@@ -55,7 +57,7 @@ function isInaccessible(element, options = {}) {
 
   let currentElement = element
   while (currentElement) {
-    if (isSubtreeInaccessibleImpl(currentElement)) {
+    if (isSubtreeInaccessibleImpl(currentElement, currentElement !== element)) {
       return true
     }
 
