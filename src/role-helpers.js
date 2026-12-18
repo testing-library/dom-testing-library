@@ -13,7 +13,7 @@ const elementRoleList = buildElementRoleList(elementRoles)
  * @param {boolean} isAncestor - whether only the contents of this element are being checked
  * @returns {boolean} - whether this element excludes the node being queried
  */
-function isSubtreeInaccessible(element, isAncestor = false) {
+function isSubtreeInaccessible(element, isAncestor) {
   if (element.hidden === true) {
     return true
   }
