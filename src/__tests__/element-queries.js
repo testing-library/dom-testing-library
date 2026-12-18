@@ -1369,3 +1369,26 @@ test.each(['document', 'fragment', 'shadow root', 'detached element'])(
     }
   },
 )
+
+test('resolves a detached root as an aria-labelledby target', () => {
+  const root = document.createElement('section')
+  root.id = 'owner'
+  root.innerHTML = 'Owner <div><input aria-labelledby="owner" /></div>'
+  const scope = root.querySelector('div')
+  const input = scope.querySelector('input')
+  const queries = within(scope)
+
+  document.body.append(root)
+  try {
+    expect(queries.getByLabelText('Owner')).toBe(input)
+  } finally {
+    root.remove()
+  }
+
+  expect(queries.getByLabelText('Owner')).toBe(input)
+
+  // Empty tokens must not identify an idless detached root.
+  root.removeAttribute('id')
+  input.setAttribute('aria-labelledby', ' ')
+  expect(queries.queryByLabelText('Owner')).toBeNull()
+})
