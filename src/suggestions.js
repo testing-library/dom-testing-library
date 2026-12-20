@@ -12,7 +12,8 @@ function escapeRegExp(string) {
 }
 
 function getRegExpMatcher(string) {
-  return new RegExp(escapeRegExp(string.toLowerCase()), 'i')
+  const lower = new RegExp(escapeRegExp(string.toLowerCase()), 'i')
+  return lower.test(string) ? lower : new RegExp(escapeRegExp(string), 'i')
 }
 
 function makeSuggestion(queryName, element, content, {variant, name}) {
