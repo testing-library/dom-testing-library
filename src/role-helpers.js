@@ -78,7 +78,11 @@ function getImplicitAriaRoles(currentNode) {
   // spec, but aria-query 5.3.0 does not include it in `elementRoles`, so it
   // never matches above. This can be removed once aria-query maps `<search>`.
   // https://github.com/testing-library/dom-testing-library/issues/1359
-  if (currentNode.tagName === 'SEARCH') {
+  // `tagName` is lowercase in XHTML documents, so match on `localName` instead.
+  if (
+    currentNode.localName === 'search' &&
+    currentNode.namespaceURI === 'http://www.w3.org/1999/xhtml'
+  ) {
     return ['search']
   }
 
