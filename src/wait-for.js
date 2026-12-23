@@ -46,9 +46,15 @@ function waitFor(
     let finished = false
     let promiseStatus = 'idle'
 
-    const overallTimeoutTimer = setTimeout(handleTimeout, timeout)
-
+    // Keep the matching cleanup functions even if the test switches timers.
+    const cancelTimeout = clearTimeout
+    const cancelInterval = clearInterval
     const usingJestFakeTimers = jestFakeTimersAreEnabled()
+    const overallTimeoutTimer = setTimeout(
+      usingJestFakeTimers ? handleTimeout : handleRealTimersTimeout,
+      timeout,
+    )
+
     if (usingJestFakeTimers) {
       const {unstable_advanceTimersWrapper: advanceTimersWrapper} = getConfig()
       checkCallback()
@@ -95,24 +101,29 @@ function waitFor(
       try {
         checkContainerType(container)
       } catch (e) {
-        reject(e)
+        onDone(e)
         return
       }
-      intervalId = setInterval(checkRealTimersCallback, interval)
+      intervalId = setInterval(checkCallback, interval)
       const {MutationObserver} = getWindowFromNode(container)
-      observer = new MutationObserver(checkRealTimersCallback)
+      observer = new MutationObserver(checkCallback)
       observer.observe(container, mutationObserverOptions)
       checkCallback()
     }
 
-    function onDone(error, result) {
-      finished = true
-      clearTimeout(overallTimeoutTimer)
-
-      if (!usingJestFakeTimers) {
-        clearInterval(intervalId)
+    function stopPolling() {
+      if (observer) {
+        cancelInterval(intervalId)
         observer.disconnect()
+        observer = undefined
       }
+    }
+
+    function onDone(error, result) {
+      if (finished) return
+      finished = true
+      cancelTimeout(overallTimeoutTimer)
+      stopPolling()
 
       if (error) {
         reject(error)
@@ -121,19 +132,25 @@ function waitFor(
       }
     }
 
-    function checkRealTimersCallback() {
-      if (jestFakeTimersAreEnabled()) {
+    function checkForFakeTimers() {
+      if (!usingJestFakeTimers && jestFakeTimersAreEnabled()) {
         const error = new Error(
           `Changed from using real timers to fake timers while using waitFor. This is not allowed and will result in very strange behavior. Please ensure you're awaiting all async things your test is doing before changing to fake timers. For more info, please go to https://github.com/testing-library/dom-testing-library/issues/830`,
         )
         if (!showOriginalStackTrace) copyStackTrace(error, stackTraceError)
-        return reject(error)
-      } else {
-        return checkCallback()
+        onDone(error)
+        return true
       }
+      return false
+    }
+
+    function onSuccess(result) {
+      if (checkForFakeTimers()) return
+      onDone(null, result)
     }
 
     function checkCallback() {
+      if (checkForFakeTimers()) return
       if (promiseStatus === 'pending') return
       try {
         const result = runWithExpensiveErrorDiagnosticsDisabled(callback)
@@ -142,7 +159,7 @@ function waitFor(
           result.then(
             resolvedValue => {
               promiseStatus = 'resolved'
-              onDone(null, resolvedValue)
+              onSuccess(resolvedValue)
             },
             rejectedValue => {
               promiseStatus = 'rejected'
@@ -150,13 +167,26 @@ function waitFor(
             },
           )
         } else {
-          onDone(null, result)
+          onSuccess(result)
         }
         // If `callback` throws, wait for the next mutation, interval, or timeout.
       } catch (error) {
         // Save the most recent callback error to reject the promise with it in the event of a timeout
         lastError = error
       }
+    }
+
+    async function handleRealTimersTimeout() {
+      stopPolling()
+      // After a blocked event loop, expired timers can run before queued immediates.
+      if (typeof setImmediate === 'function' && !jestFakeTimersAreEnabled()) {
+        await new Promise(resume => setImmediate(resume))
+      }
+      if (finished) return
+      checkCallback()
+      // Let an already settled promise update the result without extending the timeout.
+      await Promise.resolve()
+      if (!finished && !checkForFakeTimers()) handleTimeout()
     }
 
     function handleTimeout() {

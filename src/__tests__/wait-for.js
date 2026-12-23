@@ -1,3 +1,4 @@
+import {setImmediate} from 'timers'
 import jestSnapshotSerializerAnsi from 'jest-snapshot-serializer-ansi'
 import {waitFor} from '../'
 import {configure, getConfig} from '../config'
@@ -51,6 +52,80 @@ test('can timeout after the given timeout time', async () => {
     {timeout: 8, interval: 5},
   ).catch(e => e)
   expect(result).toBe(error)
+})
+
+describe('with setImmediate', () => {
+  // jsdom does not expose Node's setImmediate.
+  afterEach(() => {
+    delete global.setImmediate
+  })
+
+  test('checks again after queued immediate work when the event loop was blocked past the timeout', async () => {
+    global.setImmediate = setImmediate
+    // Start in the check phase so expired timers run before the next immediate.
+    await new Promise(resolve => setImmediate(resolve))
+    let ready = false
+    const result = waitFor(() => expect(ready).toBe(true), {
+      timeout: 50,
+      interval: 10,
+    })
+    setImmediate(() => {
+      ready = true
+    })
+    const {Atomics, SharedArrayBuffer} = global
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 70)
+    await result
+  })
+
+  test('does not retry if a pending callback resolves during the yield', async () => {
+    const {promise, resolve} = deferred()
+    const callback = jest.fn(() => promise)
+    global.setImmediate = resume => {
+      resolve('ready')
+      return setImmediate(resume)
+    }
+
+    await expect(waitFor(callback, {timeout: 1})).resolves.toBe('ready')
+    await new Promise(resume => setImmediate(resume))
+    expect(callback).toHaveBeenCalledTimes(1)
+  })
+})
+
+test('accepts a resolved promise from the final check without setImmediate', async () => {
+  const callback = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('waiting'))
+    .mockResolvedValue('ready')
+  await expect(waitFor(callback, {timeout: 1})).resolves.toBe('ready')
+  expect(callback).toHaveBeenCalledTimes(2)
+})
+
+test('does not wait for a pending promise from the final check', async () => {
+  const {promise, resolve} = deferred()
+  const callback = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('waiting'))
+    .mockReturnValue(promise)
+  const onTimeout = jest.fn(error => error)
+  await expect(waitFor(callback, {timeout: 1, onTimeout})).rejects.toThrow(
+    'waiting',
+  )
+  resolve()
+  await promise
+  expect(callback).toHaveBeenCalledTimes(2)
+  expect(onTimeout).toHaveBeenCalledTimes(1)
+})
+
+test('reports a switch to fake timers in the final check', async () => {
+  const callback = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('waiting'))
+    .mockImplementation(() => {
+      jest.useFakeTimers()
+    })
+  await expect(waitFor(callback, {timeout: 1})).rejects.toThrow(
+    'Changed from using real timers to fake timers',
+  )
 })
 
 test('if no error is thrown then throws a timeout error', async () => {
