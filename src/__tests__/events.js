@@ -481,11 +481,11 @@ test('click, auxClick and contextMenu support PointerEvent properties', () => {
     expect(contextMenu.pointerId).toBe(-1)
     expect(contextMenu.pointerType).toBe('')
   } finally {
-    if (originalPointerEvent === undefined) {
-      delete window.PointerEvent
-    } else {
-      window.PointerEvent = originalPointerEvent
-    }
+    Object.defineProperty(window, 'PointerEvent', {
+      value: originalPointerEvent,
+      configurable: true,
+      writable: true,
+    })
   }
 })
 
@@ -507,8 +507,10 @@ test('click falls back to MouseEvent when PointerEvent is unavailable', () => {
     expect(event.clientX).toBe(10)
     expect(event.clientY).toBe(20)
   } finally {
-    if (originalPointerEvent !== undefined) {
-      window.PointerEvent = originalPointerEvent
-    }
+    Object.defineProperty(window, 'PointerEvent', {
+      value: originalPointerEvent,
+      configurable: true,
+      writable: true,
+    })
   }
 })
