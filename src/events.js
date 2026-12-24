@@ -47,7 +47,14 @@ function createEvent(
   }
   Object.assign(node, targetProperties)
   const window = getWindowFromNode(node)
-  const EventConstructor = window[EventType] || window.Event
+  // PointerEvent is not available in every DOM environment (e.g. older
+  // jsdom). Fall back to its MouseEvent superclass so mouse properties
+  // like `button` and `clientX` are preserved instead of being dropped
+  // by a plain Event.
+  const EventConstructor =
+    window[EventType] ||
+    (EventType === 'PointerEvent' && window.MouseEvent) ||
+    window.Event
   let event
   /* istanbul ignore else  */
   if (typeof EventConstructor === 'function') {

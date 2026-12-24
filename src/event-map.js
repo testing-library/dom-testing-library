@@ -77,12 +77,18 @@ export const eventMap = {
     defaultInit: {bubbles: true, cancelable: true},
   },
   // Mouse Events
+  // `click`, `auxclick` and `contextmenu` are PointerEvents:
+  // https://www.w3.org/TR/pointerevents/#the-click-auxclick-and-contextmenu-events
   click: {
-    EventType: 'MouseEvent',
+    EventType: 'PointerEvent',
     defaultInit: {bubbles: true, cancelable: true, button: 0, composed: true},
   },
+  auxClick: {
+    EventType: 'PointerEvent',
+    defaultInit: {bubbles: true, cancelable: true, composed: true},
+  },
   contextMenu: {
-    EventType: 'MouseEvent',
+    EventType: 'PointerEvent',
     defaultInit: {bubbles: true, cancelable: true, composed: true},
   },
   dblClick: {

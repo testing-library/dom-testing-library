@@ -18,6 +18,7 @@ export type EventType =
   | 'submit'
   | 'reset'
   | 'click'
+  | 'auxClick'
   | 'contextMenu'
   | 'dblClick'
   | 'drag'
