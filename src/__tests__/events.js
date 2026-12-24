@@ -36,6 +36,7 @@ const eventTypes = [
     type: 'Mouse',
     events: [
       'click',
+      'auxClick',
       'contextMenu',
       'dblClick',
       'drag',
@@ -443,4 +444,73 @@ test('can create generic events', () => {
   fireEvent(el, event)
   expect(handler).toHaveBeenCalledTimes(1)
   expect(handler).toHaveBeenCalledWith(event)
+})
+
+test('click, auxClick and contextMenu support PointerEvent properties', () => {
+  const originalPointerEvent = window.PointerEvent
+  // Older jsdom does not implement PointerEvent, so provide a minimal
+  // stand-in that records the pointer properties it was constructed with.
+  window.PointerEvent = class PointerEvent extends window.MouseEvent {
+    constructor(type, init = {}) {
+      super(type, init)
+      this.pointerId = init.pointerId
+      this.pointerType = init.pointerType
+    }
+  }
+
+  try {
+    const node = document.createElement('button')
+    const handler = jest.fn()
+    node.addEventListener('click', handler)
+    node.addEventListener('auxclick', handler)
+    node.addEventListener('contextmenu', handler)
+
+    fireEvent.click(node, {pointerId: 123, pointerType: 'mouse'})
+    fireEvent.auxClick(node, {pointerId: 124, pointerType: 'pen'})
+    fireEvent.contextMenu(node, {pointerId: -1, pointerType: ''})
+
+    expect(handler).toHaveBeenCalledTimes(3)
+    const [click, auxClick, contextMenu] = handler.mock.calls.map(
+      ([event]) => event,
+    )
+    expect(click).toBeInstanceOf(window.PointerEvent)
+    expect(click.pointerId).toBe(123)
+    expect(click.pointerType).toBe('mouse')
+    expect(auxClick.pointerId).toBe(124)
+    expect(auxClick.pointerType).toBe('pen')
+    expect(contextMenu.pointerId).toBe(-1)
+    expect(contextMenu.pointerType).toBe('')
+  } finally {
+    Object.defineProperty(window, 'PointerEvent', {
+      value: originalPointerEvent,
+      configurable: true,
+      writable: true,
+    })
+  }
+})
+
+test('click falls back to MouseEvent when PointerEvent is unavailable', () => {
+  const originalPointerEvent = window.PointerEvent
+  delete window.PointerEvent
+
+  try {
+    const node = document.createElement('button')
+    const handler = jest.fn()
+    node.addEventListener('click', handler)
+
+    fireEvent.click(node, {button: 2, clientX: 10, clientY: 20})
+
+    expect(handler).toHaveBeenCalledTimes(1)
+    const [event] = handler.mock.calls[0]
+    expect(event).toBeInstanceOf(window.MouseEvent)
+    expect(event.button).toBe(2)
+    expect(event.clientX).toBe(10)
+    expect(event.clientY).toBe(20)
+  } finally {
+    Object.defineProperty(window, 'PointerEvent', {
+      value: originalPointerEvent,
+      configurable: true,
+      writable: true,
+    })
+  }
 })
