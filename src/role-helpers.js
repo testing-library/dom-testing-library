@@ -345,7 +345,16 @@ function computeHeadingLevel(element) {
  */
 function computeAriaValueNow(element) {
   const valueNow = element.getAttribute('aria-valuenow')
-  return valueNow === null ? undefined : +valueNow
+  if (valueNow !== null) {
+    return +valueNow
+  }
+  // Native range inputs expose their current value to assistive technology
+  // even without aria-valuenow. Read the live value, not the value attribute,
+  // which does not change when the user moves the slider.
+  if (element.tagName === 'INPUT' && element.type === 'range') {
+    return element.valueAsNumber
+  }
+  return undefined
 }
 
 /**
