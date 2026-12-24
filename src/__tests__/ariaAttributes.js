@@ -280,6 +280,41 @@ test('`value.now: number` matches `aria-valuenow` on widgets', () => {
   expect(getByRole('spinbutton', {value: {now: 10}})).toBeInTheDocument()
 })
 
+test('`value.now: number` matches the live value of native range inputs', () => {
+  const {getByRole, queryByRole} = renderIntoDocument(
+    `<input aria-label="Native" type="range" min="1" max="10" value="5" />`,
+  )
+  const slider = getByRole('slider', {name: 'Native', value: {now: 5}})
+  expect(slider).toBeInTheDocument()
+
+  slider.value = '8'
+  expect(
+    queryByRole('slider', {name: 'Native', value: {now: 5}}),
+  ).not.toBeInTheDocument()
+  expect(getByRole('slider', {name: 'Native', value: {now: 8}})).toBe(slider)
+})
+
+test('`aria-valuenow` takes precedence over the native range value', () => {
+  const {getByRole, queryByRole} = renderIntoDocument(
+    `<input aria-label="Native" type="range" value="5" aria-valuenow="3" />`,
+  )
+  expect(
+    queryByRole('slider', {name: 'Native', value: {now: 5}}),
+  ).not.toBeInTheDocument()
+  expect(
+    getByRole('slider', {name: 'Native', value: {now: 3}}),
+  ).toBeInTheDocument()
+})
+
+test('`value.now` does not read the value of non-range inputs', () => {
+  const {queryByRole} = render(
+    `<input aria-label="Text" type="text" role="slider" value="5" />`,
+  )
+  expect(
+    queryByRole('slider', {name: 'Text', value: {now: 5}}),
+  ).not.toBeInTheDocument()
+})
+
 test('`value.max` throws on unsupported roles', () => {
   const {getByRole} = render(`<button aria-valuemax="1">Button</button>`)
   expect(() =>
