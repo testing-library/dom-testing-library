@@ -197,6 +197,31 @@ test('getImplicitAriaRoles returns expected roles for various dom nodes', () => 
   expect(getImplicitAriaRoles(input)).toEqual(['textbox'])
 })
 
+test('getImplicitAriaRoles returns search role for a <search> element', () => {
+  const {container} = render('<search>content</search>')
+
+  expect(getImplicitAriaRoles(container.querySelector('search'))).toEqual([
+    'search',
+  ])
+})
+
+test('getImplicitAriaRoles returns search role for a <search> element in an XHTML document', () => {
+  const xhtmlDocument = new DOMParser().parseFromString(
+    '<html xmlns="http://www.w3.org/1999/xhtml"><body><search>content</search></body></html>',
+    'application/xhtml+xml',
+  )
+
+  expect(getImplicitAriaRoles(xhtmlDocument.querySelector('search'))).toEqual([
+    'search',
+  ])
+})
+
+test('getImplicitAriaRoles does not return search role for a <search> element outside the HTML namespace', () => {
+  const element = document.createElementNS('http://example.com/ns', 'search')
+
+  expect(getImplicitAriaRoles(element)).toEqual([])
+})
+
 test.each([
   ['<div />', false],
   ['<div aria-hidden="false" />', false],
