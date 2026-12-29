@@ -1318,3 +1318,16 @@ test('ByText error message ignores not the same elements as configured in `ignor
     </body>
   `)
 })
+
+test('explains whitespace normalization for multiline text matchers', () => {
+  const {getByText} = require('..')
+  const container = document.createElement('div')
+  container.innerHTML = '<span>Hello\n world</span>'
+  expect(() => getByText(container, 'Hello\n world')).toThrow(
+    'Text matchers are compared against normalized text by default',
+  )
+  expect(getByText(container, 'Hello world')).toBe(container.firstChild)
+  expect(
+    getByText(container, 'Hello\n world', {normalizer: value => value}),
+  ).toBe(container.firstChild)
+})

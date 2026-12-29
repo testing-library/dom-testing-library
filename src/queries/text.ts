@@ -57,13 +57,16 @@ const getMissingError: GetErrorFunction<[Matcher, SelectorMatcherOptions]> = (
   const normalizedText = matchNormalizer(text.toString())
   const isNormalizedDifferent = normalizedText !== text.toString()
   const isCustomSelector = (selector ?? '*') !== '*'
+  const whitespaceHint = typeof text === 'string' && /[\r\n]/.test(text)
+    ? " Text matchers are compared against normalized text by default. Use the normalized string or set the normalizer option to preserve whitespace."
+    : ''
   return `Unable to find an element with the text: ${
     isNormalizedDifferent
       ? `${normalizedText} (normalized from '${text}')`
       : text
   }${
     isCustomSelector ? `, which matches selector '${selector}'` : ''
-  }. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.`
+  }. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.${whitespaceHint}`
 }
 
 const queryAllByTextWithSuggestions = wrapAllByQueryWithSuggestion<
