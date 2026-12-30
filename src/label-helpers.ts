@@ -43,24 +43,39 @@ function getRealLabels(element: Element) {
 
   if (!isLabelable(element)) return []
 
-  const labels = element.ownerDocument.querySelectorAll('label')
-  const labelsForElement = Array.from(labels).filter(
-    label => label.control === element,
+  // A label only applies to elements in its own tree, which can be a shadow root
+  const root = element.getRootNode() as Document | DocumentFragment | Element
+  return Array.from(root.querySelectorAll('label')).filter(
+    label => (label.control ?? findLabeledElement(label, root)) === element,
   )
-  // label.control is null for form-associated custom elements in environments
-  // that don't implement it (e.g. jsdom). Fall back to matching by `for`/`id`.
-  if (!labelsForElement.length && element.id) {
-    return Array.from(labels).filter(label => label.htmlFor === element.id)
+}
+
+// jsdom's `label.control` ignores form-associated custom elements, so look the
+// labeled element up the way the HTML spec does. In browsers this finds nothing
+// that `label.control` didn't.
+// https://html.spec.whatwg.org/multipage/forms.html#labeled-control
+function findLabeledElement(label: HTMLLabelElement, root: ParentNode) {
+  if (label.hasAttribute('for')) {
+    return Array.from(root.querySelectorAll('[id]:not([id=""])')).find(
+      ({id}) => id === label.htmlFor,
+    )
   }
-  return labelsForElement
+  return Array.from(label.querySelectorAll('*')).find(isLabelable)
 }
 
 function isLabelable(element: Element) {
   return (
-    /BUTTON|METER|OUTPUT|PROGRESS|SELECT|TEXTAREA/.test(element.tagName) ||
+    /^(BUTTON|METER|OUTPUT|PROGRESS|SELECT|TEXTAREA)$/.test(element.tagName) ||
     (element.tagName === 'INPUT' &&
       element.getAttribute('type') !== 'hidden') ||
-    (element as HTMLElement).formAssociated === true
+    isFormAssociatedCustomElement(element)
+  )
+}
+
+function isFormAssociatedCustomElement(element: Element) {
+  return (
+    element.localName.includes('-') &&
+    Boolean((element.constructor as {formAssociated?: unknown}).formAssociated)
   )
 }
 

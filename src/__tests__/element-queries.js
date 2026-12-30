@@ -1193,13 +1193,21 @@ test('can get a select with options', () => {
 })
 
 test('can get a form-associated custom element by label', () => {
+  customElements.define(
+    'my-input',
+    class extends HTMLElement {
+      static get formAssociated() {
+        return true
+      }
+    },
+  )
   const {getByLabelText} = renderIntoDocument(`
     <label for="custom-input">Custom Label</label>
     <my-input id="custom-input"></my-input>
   `)
-  const el = document.getElementById('custom-input')
-  el.formAssociated = true
-  expect(getByLabelText('Custom Label')).toBe(el)
+  expect(getByLabelText('Custom Label')).toBe(
+    document.getElementById('custom-input'),
+  )
 })
 
 test('can get an element with aria-labelledby when label has a child', () => {
