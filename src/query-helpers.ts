@@ -150,7 +150,8 @@ const wrapSingleQueryWithSuggestion =
     const [{suggest = getConfig().throwSuggestions} = {}] = args.slice(-1) as [
       WithSuggest,
     ]
-    if (element && suggest) {
+    // Custom queries can reach beyond the container (e.g. into a shadow root).
+    if (element && suggest && container.contains(element)) {
       const suggestion = getSuggestedQuery(element, variant)
       if (
         suggestion &&
@@ -179,7 +180,11 @@ const wrapAllByQueryWithSuggestion =
     const [{suggest = getConfig().throwSuggestions} = {}] = args.slice(-1) as [
       WithSuggest,
     ]
-    if (els.length && suggest) {
+    if (
+      els.length &&
+      suggest &&
+      els.every(element => container.contains(element))
+    ) {
       // get a unique list of all suggestion messages.  We are only going to make a suggestion if
       // all the suggestions are the same
       const uniqueSuggestionMessages = [

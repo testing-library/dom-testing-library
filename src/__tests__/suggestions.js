@@ -1,6 +1,6 @@
 import jestSnapshotSerializerAnsi from 'jest-snapshot-serializer-ansi'
 import {configure} from '../config'
-import {screen, getSuggestedQuery} from '..'
+import {buildQueries, screen, getSuggestedQuery} from '..'
 import {renderIntoDocument, render} from './helpers/test-utils'
 
 expect.addSnapshotSerializer(jestSnapshotSerializerAnsi)
@@ -60,6 +60,39 @@ test('does not suggest query that would give a different element', () => {
   expect(() => screen.getByTestId('foo')).not.toThrowError()
   expect(() => screen.getByTestId('bar')).not.toThrowError()
   expect(() => screen.getByTestId('baz')).not.toThrowError()
+})
+
+test('does not suggest built-in queries for matches across a shadow boundary', async () => {
+  const {container, queryByRole} = render('')
+  const root = container.attachShadow({mode: 'open'})
+  root.innerHTML = '<button>Save</button>'
+  const shadowButton = root.firstChild
+
+  const [
+    queryBySelector,
+    getAllBySelector,
+    getBySelector,
+    findAllBySelector,
+    findBySelector,
+  ] = buildQueries(
+    (host, selector) => [
+      ...host.querySelectorAll(selector),
+      ...host.shadowRoot.querySelectorAll(selector),
+    ],
+    () => 'Multiple matches',
+    () => 'No matches',
+  )
+
+  expect(queryByRole('button')).toBeNull()
+  expect(queryBySelector(container, 'button')).toBe(shadowButton)
+  expect(getBySelector(container, 'button')).toBe(shadowButton)
+  await expect(findBySelector(container, 'button')).resolves.toBe(shadowButton)
+
+  container.innerHTML = '<button id="light">Save</button>'
+  expect(() => getBySelector(container, '#light')).toThrowError(/getByRole/)
+  const buttons = [container.firstChild, shadowButton]
+  expect(getAllBySelector(container, 'button')).toEqual(buttons)
+  await expect(findAllBySelector(container, 'button')).resolves.toEqual(buttons)
 })
 
 test('does not suggest when using getByRole', () => {
