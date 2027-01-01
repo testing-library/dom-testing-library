@@ -73,7 +73,7 @@ function getLabels(
     : Array.from(getRealLabels(element)).map(label => {
         const textToMatch = getLabelContent(label)
         const formControlSelector =
-          'button, input, meter, output, progress, select, textarea'
+          'button, input:not([type="hidden"]), meter, output, progress, select, textarea'
         const labelledFormControl = Array.from(
           label.querySelectorAll<HTMLElement>(formControlSelector),
         ).filter(formControlElement => formControlElement.matches(selector))[0]

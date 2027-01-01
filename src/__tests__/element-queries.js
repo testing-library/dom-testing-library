@@ -293,6 +293,19 @@ test('can filter results of label query based on selector', () => {
   expect(result[0].id).toBe('input1')
 })
 
+test('skips hidden inputs before the labelled control', () => {
+  const {getByLabelText, queryByLabelText} = render(`
+    <label>
+      <input type="hidden" name="published" value="no" />
+      <input type="checkbox" name="published" value="yes" />
+      Published
+    </label>
+  `)
+
+  expect(getByLabelText('Published').type).toBe('checkbox')
+  expect(queryByLabelText('Published', {selector: '[type="hidden"]'})).toBeNull()
+})
+
 test('can find any labelable element when label text is inside other elements', () => {
   const {getByLabelText} = render(`
     <label>
