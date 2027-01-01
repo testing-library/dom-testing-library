@@ -303,7 +303,9 @@ test('skips hidden inputs before the labelled control', () => {
   `)
 
   expect(getByLabelText('Published').type).toBe('checkbox')
-  expect(queryByLabelText('Published', {selector: '[type="hidden"]'})).toBeNull()
+  expect(
+    queryByLabelText('Published', {selector: '[type="hidden"]'}),
+  ).toBeNull()
 })
 
 test('can find any labelable element when label text is inside other elements', () => {
